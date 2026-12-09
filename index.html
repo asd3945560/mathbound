@@ -418,7 +418,9 @@
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
         <span style="font-size:12px;font-weight:900;color:#e2e8f0;">🪖 보유 병력 (<span id="ui-unit-cnt">0</span>/8) <span style="font-size:10px;color:#94a3b8;font-weight:700;">(전열→후열·레벨순 자동 정렬)</span></span>
         <div style="display:flex;align-items:center;gap:6px;">
-          <button id="btn-repair" class="btn btn-soft" style="padding:4px 9px;font-size:10px;color:#fca5a5;" onclick="repairCastle()">🏰 성채 수리 +2❤️ (150G)</button>
+          <button id="btn-gear-shop" class="btn btn-overdrive" style="padding:5px 10px;font-size:11px;" onclick="openGearShopModal()">🛒 장비 상점</button>
+          <button id="btn-castle" class="btn btn-amber" style="padding:5px 10px;font-size:11px;" onclick="openCastleModal()">🏰 성채 · 무기 (<span id="ui-castle-lv">Lv.1</span> · <span id="ui-cw-cnt">0</span>/4)</button>
+          <button id="btn-repair" class="btn btn-soft" style="padding:5px 9px;font-size:10px;color:#fca5a5;" onclick="repairCastle()">🏰 성채 수리 +2❤️ (150G)</button>
           <span id="absorb-hint" style="font-size:11px;font-weight:800;color:#fb7185;" class="hidden">제물로 흡수할 유닛을 클릭하세요! (취소: 같은 유닛 클릭)</span>
         </div>
       </div>
@@ -439,6 +441,28 @@
       <button class="modal-close" onclick="closeModal('modal-imprint')">✕</button>
     </div>
     <div id="imprint-forge-body" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- CASTLE UPGRADE & WEAPONS MODAL -->
+<div id="modal-castle" class="modal-bg hidden">
+  <div class="modal-box" style="border-color:#fbbf24;max-width:480px;">
+    <div class="modal-hdr" style="background:linear-gradient(90deg,#b45309,#f59e0b);color:#451a03;">
+      <span>🏰 내 성채 업그레이드 & 포탑 무기 (최대 4개)</span>
+      <button class="modal-close" style="background:rgba(0,0,0,0.18);color:#451a03;" onclick="closeModal('modal-castle')">✕</button>
+    </div>
+    <div id="castle-modal-body" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- CHARACTER EQUIPMENT SHOP MODAL -->
+<div id="modal-gear" class="modal-bg hidden">
+  <div class="modal-box" style="border-color:#a855f7;max-width:490px;">
+    <div class="modal-hdr" style="background:linear-gradient(90deg,#6b21a8,#ec4899);">
+      <span>🛒 캐릭터 장비 상점 (무기 · 방어구)</span>
+      <button class="modal-close" onclick="closeModal('modal-gear')">✕</button>
+    </div>
+    <div id="gear-modal-body" class="modal-body"></div>
   </div>
 </div>
 
@@ -635,6 +659,64 @@ const IMPRINTS = {
 };
 const IMPRINT_KEYS = Object.keys(IMPRINTS);
 const TIER_LABEL = { common:'일반 각인', rare:'희귀 각인', legend:'전설 각인' };
+
+const CASTLE_WEAPONS = {
+  ballista:  { id:'ballista',  name:'연발 발리스타', icon:'🏹', cost:180, atk:24, cd:0.95, color:'#34d399', desc:'빠른 속도로 강력한 화살을 연사합니다.' },
+  cannon:    { id:'cannon',    name:'화염 대포',     icon:'💣', cost:240, atk:42, cd:1.95, color:'#fb923c', aoe:78, desc:'폭발 포탄을 쏴 주변 78px 적에게 광역 피해를 줍니다.' },
+  frost:     { id:'frost',     name:'빙결 마탑',     icon:'❄️', cost:220, atk:22, cd:1.45, color:'#38bdf8', slow:2.5, aoe:62, desc:'서리 구체를 발사해 주변 적을 2.5초간 둔화시킵니다.' },
+  lightning: { id:'lightning', name:'번개 첨탑',     icon:'⚡', cost:300, atk:34, cd:1.65, color:'#facc15', chain:3, desc:'전장 적 최대 3명에게 즉시 연쇄 번개를 내립니다.' }
+};
+const CASTLE_WEAPON_KEYS = Object.keys(CASTLE_WEAPONS);
+
+const GEAR_ITEMS = {
+  // 무기 (Weapons - 6종)
+  iron_blade:    { id:'iron_blade',    slot:'weapon', tier:'common', icon:'🗡️', name:'강철 단검',     cost:120, atk:18,  hp:0,   shield:0,   spdB:0.08, critB:0.00, color:'#cbd5e1', desc:'공격력 +18 · 공속 +8%' },
+  flame_sword:   { id:'flame_sword',   slot:'weapon', tier:'rare',   icon:'🔥', name:'화염 대검',     cost:240, atk:42,  hp:0,   shield:0,   spdB:0.00, critB:0.10, color:'#fb923c', desc:'공격력 +42 · 치명타 +10%' },
+  frost_wand:    { id:'frost_wand',    slot:'weapon', tier:'rare',   icon:'❄️', name:'서리 마법봉',   cost:260, atk:35,  hp:0,   shield:0,   spdB:0.18, critB:0.00, color:'#38bdf8', desc:'공격력 +35 · 공속 +18%' },
+  thunder_axe:   { id:'thunder_axe',   slot:'weapon', tier:'rare',   icon:'⚡', name:'천둥 전투도끼', cost:380, atk:72,  hp:0,   shield:0,   spdB:0.05, critB:0.15, color:'#facc15', desc:'공격력 +72 · 치명타 +15%' },
+  star_blade:    { id:'star_blade',    slot:'weapon', tier:'legend', icon:'🌟', name:'별빛 성검',     cost:550, atk:115, hp:0,   shield:0,   spdB:0.20, critB:0.20, color:'#fde047', desc:'[전설] 공격 +115 · 공속 +20% · 치명 +20%' },
+  dragon_slayer: { id:'dragon_slayer', slot:'weapon', tier:'legend', icon:'🐉', name:'용살자 대검',   cost:850, atk:190, hp:0,   shield:0,   spdB:0.10, critB:0.30, color:'#f43f5e', desc:'[신화] 공격 +190 · 치명타 +30%' },
+  // 방어구 / 의상 (Armors - 6종)
+  leather_vest:  { id:'leather_vest',  slot:'armor',  tier:'common', icon:'🦺', name:'가죽 조끼',     cost:110, atk:0,   hp:90,  shield:0,   spdB:0.00, critB:0.00, color:'#cbd5e1', desc:'최대 체력 +90' },
+  knight_plate:  { id:'knight_plate',  slot:'armor',  tier:'rare',   icon:'🛡️', name:'기사 판금갑옷', cost:220, atk:0,   hp:210, shield:80,  spdB:0.00, critB:0.00, color:'#7dd3fc', desc:'체력 +210 · 보호막 +80' },
+  mage_robe:     { id:'mage_robe',     slot:'armor',  tier:'rare',   icon:'🧥', name:'성좌 마법로브', cost:250, atk:10,  hp:160, shield:50,  spdB:0.14, critB:0.00, color:'#c084fc', desc:'체력 +160 · 공속 +14% · 보호막 +50' },
+  dragon_mail:   { id:'dragon_mail',   slot:'armor',  tier:'rare',   icon:'🌋', name:'용비늘 갑옷',   cost:400, atk:15,  hp:380, shield:150, spdB:0.00, critB:0.00, color:'#fb923c', desc:'체력 +380 · 보호막 +150 · 공격 +15' },
+  angel_wing:    { id:'angel_wing',    slot:'armor',  tier:'legend', icon:'🪽', name:'천사의 날개옷', cost:580, atk:20,  hp:540, shield:220, spdB:0.18, critB:0.00, color:'#fde047', desc:'[전설] 체력 +540 · 공속 +18% · 보호막 +220' },
+  emperor_aegis: { id:'emperor_aegis', slot:'armor',  tier:'legend', icon:'👑', name:'황제의 성갑',   cost:880, atk:35,  hp:850, shield:350, spdB:0.10, critB:0.00, color:'#f43f5e', desc:'[신화] 체력 +850 · 보호막 +350 · 공격 +35' }
+};
+const GEAR_KEYS = Object.keys(GEAR_ITEMS);
+
+function getUnitGearStats(u) {
+  const w = u.weapon ? GEAR_ITEMS[u.weapon] : null;
+  const a = u.armor ? GEAR_ITEMS[u.armor] : null;
+  return {
+    atk: (w ? w.atk : 0) + (a ? a.atk : 0),
+    hp: (w ? w.hp : 0) + (a ? a.hp : 0),
+    shield: (w ? w.shield : 0) + (a ? a.shield : 0),
+    spdB: (w ? w.spdB : 0) + (a ? a.spdB : 0),
+    critB: (w ? w.critB : 0) + (a ? a.critB : 0),
+    w, a
+  };
+}
+const CASTLE_TIERS = [
+  { lv:1, name:'나무 목책 성채', wall:'#78350f', trim:'#b45309', roof:'#d97706' },
+  { lv:2, name:'석조 수비 성채', wall:'#475569', trim:'#94a3b8', roof:'#38bdf8' },
+  { lv:3, name:'강철 철벽 요새', wall:'#334155', trim:'#cbd5e1', roof:'#6366f1' },
+  { lv:4, name:'황금 왕국 성채', wall:'#b45309', trim:'#fde047', roof:'#f59e0b' },
+  { lv:5, name:'신화 마법 신전', wall:'#4c1d95', trim:'#e879f9', roof:'#facc15' }
+];
+function getCastleTier(lv) { return CASTLE_TIERS[Math.min(CASTLE_TIERS.length - 1, Math.max(0, (lv || 1) - 1))]; }
+function getCastleUpgradeCost(lv) { return 200 + (lv - 1) * 180; }
+function getCastleWeaponAtk(w) {
+  const spec = CASTLE_WEAPONS[w.id];
+  const castleBonus = 1 + ((G ? G.castleLv : 1) - 1) * 0.15;
+  return Math.round(spec.atk * (1 + (w.level - 1) * 0.38) * castleBonus);
+}
+function getCastleWeaponCd(w) {
+  const spec = CASTLE_WEAPONS[w.id];
+  return Math.max(0.38, +(spec.cd * Math.pow(0.94, w.level - 1)).toFixed(2));
+}
+function getCastleWeaponUpgradeCost(w) { return 120 + w.level * 90; }
 
 function getImprintObj(id) {
   return IMPRINTS[id] || { id, tier:'common', icon:'✨', name:id, desc:'특수 전투 효과' };
@@ -899,6 +981,7 @@ function initGame() {
     speedMult: 1,
     endlessAtkMult: 1, endlessHpMult: 1,
     hp: 10, maxHp: 10, gold: 150, spinCost: 30,
+    castleLv: 1, castleWeapons: [],
     combo: 0, totalSolved: 0,
     spinsUntilCore: 4,
     cores: [],
@@ -1172,6 +1255,8 @@ function performAbsorb(hostId, foodId) {
   host.maxHp += Math.round(food.maxHp * 0.45 * mult);
   host.atk += Math.round(food.atk * 0.48 * mult);
   if (food.prism) host.prism = true;
+  if (!host.weapon && food.weapon) host.weapon = food.weapon;
+  if (!host.armor && food.armor) host.armor = food.armor;
   // Inherit imprints!
   food.imprints.forEach(imp => {
     if (!host.imprints.includes(imp) && host.imprints.length < 3) host.imprints.push(imp);
@@ -1244,7 +1329,228 @@ function repairCastle() {
   SFX.ok();
   showToast('🏰 성채를 수리해 체력을 +2 회복했어요!');
   renderAll();
+  if (!document.getElementById('modal-castle').classList.contains('hidden')) openCastleModal();
   scheduleCloudSave();
+}
+
+function upgradeCastle() {
+  if (battle) { showToast('전투 중에는 업그레이드할 수 없어요!'); return; }
+  const cost = getCastleUpgradeCost(G.castleLv);
+  if (G.gold < cost) { SFX.err(); showToast(`골드가 부족해요! (필요: ${cost}G)`); return; }
+  G.gold -= cost;
+  G.castleLv++;
+  G.maxHp += 2;
+  G.hp = Math.min(G.maxHp, G.hp + 2);
+  SFX.jackpot();
+  const tier = getCastleTier(G.castleLv);
+  showToast(`🏰 성채 Lv.${G.castleLv} [${tier.name}] 업그레이드! 최대체력 +2 & 포탑 위력 +15%!`);
+  renderAll();
+  openCastleModal();
+  scheduleCloudSave();
+}
+
+function buyCastleWeapon(weaponId) {
+  if (battle) { showToast('전투 중에는 장착할 수 없어요!'); return; }
+  if (G.castleWeapons.length >= 4) { showToast('성채 무기는 최대 4개까지 장착할 수 있어요!'); return; }
+  const spec = CASTLE_WEAPONS[weaponId];
+  if (!spec) return;
+  if (G.gold < spec.cost) { SFX.err(); showToast(`골드가 부족해요! (필요: ${spec.cost}G)`); return; }
+  G.gold -= spec.cost;
+  G.castleWeapons.push({ id: spec.id, level: 1 });
+  SFX.jackpot();
+  showToast(`🎯 성채에 [${spec.icon} ${spec.name}] 장착 완료! (${G.castleWeapons.length}/4)`);
+  renderAll();
+  openCastleModal();
+  scheduleCloudSave();
+}
+
+function upgradeCastleWeapon(slotIdx) {
+  if (battle) { showToast('전투 중에는 강화할 수 없어요!'); return; }
+  const w = G.castleWeapons[slotIdx];
+  if (!w) return;
+  const cost = getCastleWeaponUpgradeCost(w);
+  if (G.gold < cost) { SFX.err(); showToast(`골드가 부족해요! (필요: ${cost}G)`); return; }
+  G.gold -= cost;
+  w.level++;
+  const spec = CASTLE_WEAPONS[w.id];
+  SFX.ok();
+  showToast(`⬆️ ${spec.icon} ${spec.name} Lv.${w.level} 강화 성공!`);
+  renderAll();
+  openCastleModal();
+  scheduleCloudSave();
+}
+
+function removeCastleWeapon(slotIdx) {
+  if (battle) { showToast('전투 중에는 철거할 수 없어요!'); return; }
+  const w = G.castleWeapons[slotIdx];
+  if (!w) return;
+  const spec = CASTLE_WEAPONS[w.id];
+  const refund = Math.round((spec.cost + (w.level - 1) * 100) * 0.5);
+  G.gold += refund;
+  G.castleWeapons.splice(slotIdx, 1);
+  SFX.tap();
+  showToast(`🪙 ${spec.name} 철거 (+${refund}G 환급)`);
+  renderAll();
+  openCastleModal();
+  scheduleCloudSave();
+}
+
+function openCastleModal() {
+  if (battle) { showToast('전투가 끝난 뒤 성채를 관리할 수 있어요!'); return; }
+  SFX.tap();
+  const tier = getCastleTier(G.castleLv);
+  const upCost = getCastleUpgradeCost(G.castleLv);
+  const body = document.getElementById('castle-modal-body');
+
+  let html = `
+    <div style="background:#0f172a;border:1.5px solid #fbbf24;border-radius:14px;padding:11px;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+        <div>
+          <div style="font-size:15px;font-weight:900;color:#fde047;">🏰 Lv.${G.castleLv} ${tier.name}</div>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">성채 체력 ❤️${G.hp}/${G.maxHp} · 성채 무기 위력 보너스 +${(G.castleLv-1)*15}%</div>
+        </div>
+        <div style="font-size:12px;font-weight:900;color:#fde047;">🪙 ${G.gold}G</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-amber" style="flex:1;" onclick="upgradeCastle()">⬆️ 성채 업그레이드 (${upCost}G)</button>
+        <button class="btn btn-soft" onclick="repairCastle()" ${G.hp>=G.maxHp?'disabled':''}>❤️ 수리+2 (150G)</button>
+      </div>
+    </div>
+
+    <div style="font-size:12px;font-weight:900;color:#e2e8f0;margin-bottom:6px;">🎯 장착된 성채 무기 (${G.castleWeapons.length}/4 슬롯)</div>`;
+
+  if (!G.castleWeapons.length) {
+    html += `<div style="background:#0f172a;border:1px dashed #475569;border-radius:12px;padding:10px;text-align:center;font-size:11px;color:#94a3b8;margin-bottom:12px;">아직 장착된 무기가 없어요! 아래에서 골드로 무기를 구매해 달아보세요.</div>`;
+  } else {
+    G.castleWeapons.forEach((w, idx) => {
+      const spec = CASTLE_WEAPONS[w.id];
+      const uCost = getCastleWeaponUpgradeCost(w);
+      html += `<div style="background:#0f172a;border:1.5px solid #334155;border-radius:12px;padding:9px 10px;margin-bottom:7px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="min-width:0;">
+          <div style="font-size:13px;font-weight:900;color:${spec.color};">${spec.icon} ${spec.name} <span style="color:#fde047;">Lv.${w.level}</span></div>
+          <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">⚔️ 피해 ${getCastleWeaponAtk(w)} · ⏱️ ${getCastleWeaponCd(w)}초마다 자동 발사</div>
+        </div>
+        <div style="display:flex;gap:5px;flex-shrink:0;">
+          <button class="btn btn-math" style="padding:6px 9px;font-size:11px;" onclick="upgradeCastleWeapon(${idx})">⬆️ 강화 (${uCost}G)</button>
+          <button class="btn btn-rose" style="padding:6px 8px;font-size:11px;" onclick="removeCastleWeapon(${idx})">✕</button>
+        </div>
+      </div>`;
+    });
+  }
+
+  if (G.castleWeapons.length < 4) {
+    html += `<div style="font-size:12px;font-weight:900;color:#7dd3fc;margin:10px 0 6px;">🛒 성채 무기 상점 (클릭해 장착)</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">`;
+    CASTLE_WEAPON_KEYS.forEach(k => {
+      const sp = CASTLE_WEAPONS[k];
+      html += `<button class="choice-card" style="padding:9px;margin:0;flex-direction:column;align-items:flex-start;gap:4px;" onclick="buyCastleWeapon('${sp.id}')">
+        <div style="display:flex;justify-content:space-between;width:100%;font-weight:900;font-size:12px;color:${sp.color};">
+          <span>${sp.icon} ${sp.name}</span><span style="color:#fde047;">${sp.cost}G</span>
+        </div>
+        <div style="font-size:10px;color:#cbd5e1;line-height:1.35;">${sp.desc}</div>
+      </button>`;
+    });
+    html += `</div>`;
+  } else {
+    html += `<div style="font-size:11px;color:#fde047;text-align:center;margin-top:6px;font-weight:800;">✨ 4개 슬롯이 모두 가득 찼어요! 장착된 무기를 계속 강화해 보세요.</div>`;
+  }
+
+  body.innerHTML = html;
+  document.getElementById('modal-castle').classList.remove('hidden');
+}
+
+let gearShopTab = 'weapon';
+let gearShopUnitId = null;
+
+function openGearShopModal(unitId = null) {
+  if (battle) { showToast('전투가 끝난 뒤 장비를 장착할 수 있어요!'); return; }
+  if (!G.units.length) { showToast('먼저 슬롯을 돌려 캐릭터를 소환하세요!'); return; }
+  SFX.tap();
+  if (unitId) gearShopUnitId = unitId;
+  else if (!gearShopUnitId || !G.units.some(u => u.id === gearShopUnitId)) {
+    gearShopUnitId = G.selectedUnitId || G.units[0].id;
+  }
+  renderGearShopModal();
+  document.getElementById('modal-gear').classList.remove('hidden');
+}
+
+function setGearShopTab(tab) {
+  SFX.tap();
+  gearShopTab = tab;
+  renderGearShopModal();
+}
+
+function setGearShopUnit(id) {
+  SFX.tap();
+  gearShopUnitId = Number(id);
+  G.selectedUnitId = gearShopUnitId;
+  renderGearShopModal();
+  renderRosterAndInspector();
+}
+
+function buyAndEquipGear(gearId) {
+  if (battle) return;
+  const u = G.units.find(x => x.id === gearShopUnitId);
+  const item = GEAR_ITEMS[gearId];
+  if (!u || !item) return;
+  if (u[item.slot] === gearId) { showToast('이미 같은 장비를 착용하고 있어요!'); return; }
+  if (G.gold < item.cost) { SFX.err(); showToast(`골드가 부족해요! (필요: ${item.cost}G)`); return; }
+
+  let refund = 0;
+  if (u[item.slot] && GEAR_ITEMS[u[item.slot]]) {
+    refund = Math.round(GEAR_ITEMS[u[item.slot]].cost * 0.5);
+  }
+  G.gold = G.gold - item.cost + refund;
+  u[item.slot] = gearId;
+  if (item.tier === 'legend') SFX.jackpot(); else SFX.ok();
+  showToast(`${item.icon} ${u.name}에게 [${item.name}] 장착 완료!${refund ? ` (기존 장비 +${refund}G 환급)` : ''}`);
+  renderAll();
+  renderGearShopModal();
+  scheduleCloudSave();
+}
+
+function renderGearShopModal() {
+  const u = G.units.find(x => x.id === gearShopUnitId) || G.units[0];
+  if (!u) return;
+  gearShopUnitId = u.id;
+  const gs = getUnitGearStats(u);
+  const body = document.getElementById('gear-modal-body');
+
+  const unitChips = G.units.map(x => {
+    const active = x.id === u.id;
+    return `<button class="btn ${active ? 'btn-amber' : 'btn-soft'}" style="padding:5px 8px;font-size:11px;" onclick="setGearShopUnit(${x.id})">${x.icon}${x.name} Lv.${x.level}</button>`;
+  }).join('');
+
+  const items = GEAR_KEYS.map(k => GEAR_ITEMS[k]).filter(it => it.slot === gearShopTab);
+  const cardsHtml = items.map(it => {
+    const equipped = u[it.slot] === it.id;
+    const borderCol = equipped ? '#34d399' : (it.tier === 'legend' ? '#fbbf24' : '#334155');
+    return `<button class="choice-card" style="padding:9px;margin:0;flex-direction:column;align-items:flex-start;gap:4px;border-color:${borderCol};" onclick="buyAndEquipGear('${it.id}')">
+      <div style="display:flex;justify-content:space-between;width:100%;font-weight:900;font-size:12px;color:${it.color};">
+        <span>${it.icon} ${it.name}</span>
+        <span style="color:${equipped ? '#34d399' : '#fde047'};">${equipped ? '장착중' : it.cost + 'G'}</span>
+      </div>
+      <div style="font-size:10px;color:#cbd5e1;line-height:1.35;">${it.desc}</div>
+    </button>`;
+  }).join('');
+
+  body.innerHTML = `
+    <div style="font-size:11px;font-weight:800;color:#cbd5e1;margin-bottom:5px;">👤 장비를 입힐 캐릭터 선택 · 보유 골드 <span style="color:#fde047;">🪙${G.gold}G</span></div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">${unitChips}</div>
+
+    <div style="background:#0f172a;border:1.5px solid #475569;border-radius:12px;padding:9px 11px;margin-bottom:10px;font-size:11px;">
+      <b style="color:#fde047;">${u.icon} ${u.name} Lv.${u.level}</b> 현재 장착:
+      <span style="margin-left:6px;color:#7dd3fc;">무기 [${gs.w ? gs.w.icon + gs.w.name : '없음'}]</span> ·
+      <span style="color:#d8b4fe;">방어구 [${gs.a ? gs.a.icon + gs.a.name : '없음'}]</span>
+    </div>
+
+    <div class="cl-tabs" style="margin-bottom:10px;">
+      <button class="cl-tab ${gearShopTab === 'weapon' ? 'active' : ''}" onclick="setGearShopTab('weapon')">⚔️ 무기 (6종)</button>
+      <button class="cl-tab ${gearShopTab === 'armor' ? 'active' : ''}" onclick="setGearShopTab('armor')">🛡️ 방어구 · 의상 (6종)</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">${cardsHtml}</div>
+    <div style="font-size:10px;color:#94a3b8;text-align:center;margin-top:8px;">기존 장비를 다른 장비로 교체하면 이전 장비 가격의 50%가 자동 환급됩니다!</div>`;
 }
 
 function openImprintForge(id) {
@@ -1385,18 +1691,20 @@ function startWave() {
     const pos = getUnitCanvasPos(u, W, H);
     const roleHpB = (u.role === 'front' && hasCore('warrior_bias')) ? 1.25 : 1;
     const roleAtkB = (u.role === 'back' && hasCore('mage_bias')) ? 1.25 : 1;
+    const gs = getUnitGearStats(u);
     const titanHpB = u.imprints.includes('titan_heart') ? 1.4 : 1;
-    const maxHp = Math.round(u.maxHp * hpMult * roleHpB * titanHpB);
+    const maxHp = Math.round((u.maxHp + gs.hp) * hpMult * roleHpB * titanHpB);
     let initShield = (u.role === 'back' && hasCore('back_shield')) ? Math.round(maxHp * 0.5) : (u.evolved === 'paladin' ? Math.round(maxHp * 0.4) : 0);
     if (u.imprints.includes('barrier')) initShield += Math.round(maxHp * 0.45);
+    initShield += gs.shield;
     allies.push({
       ref: u, x: pos.x, y: pos.y,
       hp: maxHp, maxHp, shield: initShield,
-      atk: Math.round(u.atk * atkMult * roleAtkB),
+      atk: Math.round((u.atk + gs.atk) * atkMult * roleAtkB),
       range: u.range,
-      cd: Math.max(0.26, u.cd * Math.max(0.5, cdMult)),
+      cd: Math.max(0.24, u.cd * Math.max(0.45, cdMult - gs.spdB)),
       timer: Math.random() * 0.3,
-      crit: baseCrit + (u.evolved === 'sniper' ? 0.35 : 0) + (u.imprints.includes('crit_eye') ? 0.25 : 0),
+      crit: baseCrit + (u.evolved === 'sniper' ? 0.35 : 0) + (u.imprints.includes('crit_eye') ? 0.25 : 0) + gs.critB,
       haste: 1.0, hitCount: 0,
       chillSec: 0, flash: 0, swing: 0,
       walkT: Math.random() * 6
@@ -1465,11 +1773,22 @@ function startWave() {
     }
   }
 
+  const castleTurrets = (G.castleWeapons || []).map((w, idx) => ({
+    ...w,
+    slotIdx: idx,
+    x: 28,
+    y: (H / (G.castleWeapons.length + 1)) * (idx + 1),
+    atk: getCastleWeaponAtk(w),
+    cd: getCastleWeaponCd(w),
+    timer: 0.35 + idx * 0.2,
+    flash: 0
+  }));
+
   battle = {
     W, H, isJudge, isBoss, biome, loopTier,
     bossName: isBoss ? (biome.boss.icon + ' ' + biome.boss.name + tierTag) : '',
     elapsed: 0, overdriveSec: 0,
-    allies, enemies: [], queue,
+    allies, castleTurrets, enemies: [], queue,
     projs: [], floats: [], slashes: [],
     lastT: performance.now()
   };
@@ -1521,8 +1840,39 @@ function battleLoop(now) {
   const aliveAllies = allies.filter(a => a.hp > 0);
   const aliveEnemies = enemies.filter(e => e.hp > 0);
 
-  // Allies AI
+  // Castle Weapons Auto-Fire AI
   const odM = battle.overdriveSec > 0 ? 2.0 : 1.0;
+  (battle.castleTurrets || []).forEach(cw => {
+    if (cw.flash > 0) cw.flash = Math.max(0, cw.flash - dt);
+    if (!aliveEnemies.length) return;
+    cw.timer -= dt * odM;
+    if (cw.timer <= 0) {
+      cw.timer = cw.cd;
+      cw.flash = 0.2;
+      const spec = CASTLE_WEAPONS[cw.id];
+      const sortedE = aliveEnemies.slice().sort((a, b) => a.x - b.x);
+      const target = sortedE[0];
+      if (!target) return;
+      if (cw.id === 'lightning') {
+        const hits = sortedE.slice(0, spec.chain || 3);
+        hits.forEach(e => {
+          e.hp -= cw.atk; e.flash = 0.15;
+          battle.slashes.push({ beam:true, x1:cw.x+8, y1:cw.y, x2:e.x, y2:e.y, color:'#facc15', t:0.24, maxT:0.24 });
+          battle.floats.push({ x:e.x, y:e.y-16, txt:`⚡${cw.atk}`, color:'#fde047', t:0.55 });
+        });
+        SFX.hit();
+      } else {
+        projs.push({
+          x: cw.x + 10, y: cw.y, tx: target.x, ty: target.y, target,
+          dmg: cw.atk, isCrit: false, color: spec.color, src: null,
+          castleWeapon: cw.id, spd: cw.id === 'ballista' ? 460 : 340,
+          kind: cw.id === 'ballista' ? 'arrow' : cw.id === 'cannon' ? 'cannon' : 'orb'
+        });
+      }
+    }
+  });
+
+  // Allies AI
   aliveAllies.forEach(a => {
     if (a.flash > 0) a.flash -= dt;
     if (a.chillSec > 0) a.chillSec = Math.max(0, a.chillSec - dt);
@@ -1649,8 +1999,8 @@ function battleLoop(now) {
       e.walkT += dt * 9 * slowM;
     }
 
-    // Reached left base line!
-    if (e.x <= 18 && e.hp > 0) {
+    // Reached left castle wall!
+    if (e.x <= 36 && e.hp > 0) {
       e.hp = 0;
       const loss = e.type === 'boss' ? 4 : e.type === 'elite' ? 2 : 1;
       G.hp = Math.max(0, G.hp - loss);
@@ -1666,7 +2016,11 @@ function battleLoop(now) {
     const ty = p.target.hp > 0 ? p.target.y : p.ty;
     const d = Math.hypot(tx - p.x, ty - p.y);
     if (d <= p.spd * dt + 8) {
-      if (p.target.hp > 0) applyAllyHit(p.src, p.target, p.dmg, p.isCrit);
+      if (p.castleWeapon) {
+        applyCastleWeaponHit(p);
+      } else if (p.target.hp > 0) {
+        applyAllyHit(p.src, p.target, p.dmg, p.isCrit);
+      }
       projs.splice(i, 1);
     } else {
       p.x += ((tx - p.x) / d) * p.spd * dt;
@@ -1697,6 +2051,33 @@ function battleLoop(now) {
     return;
   }
   animId = requestAnimationFrame(battleLoop);
+}
+
+function applyCastleWeaponHit(p) {
+  const spec = CASTLE_WEAPONS[p.castleWeapon];
+  const ix = p.target.hp > 0 ? p.target.x : p.tx;
+  const iy = p.target.hp > 0 ? p.target.y : p.ty;
+  SFX.hit();
+  if (p.castleWeapon === 'cannon') {
+    battle.slashes.push({ ring:true, x:ix, y:iy, maxR:spec.aoe || 78, color:'#fb923c', t:0.3, maxT:0.3 });
+    battle.enemies.forEach(e => {
+      if (e.hp > 0 && Math.hypot(e.x - ix, e.y - iy) <= (spec.aoe || 78)) {
+        e.hp -= p.dmg; e.flash = 0.15;
+        battle.floats.push({ x:e.x, y:e.y-15, txt:`💣${p.dmg}`, color:'#fb923c', t:0.55 });
+      }
+    });
+  } else if (p.castleWeapon === 'frost') {
+    battle.slashes.push({ ring:true, x:ix, y:iy, maxR:spec.aoe || 62, color:'#38bdf8', t:0.28, maxT:0.28 });
+    battle.enemies.forEach(e => {
+      if (e.hp > 0 && Math.hypot(e.x - ix, e.y - iy) <= (spec.aoe || 62)) {
+        e.hp -= p.dmg; e.flash = 0.14; e.slowSec = Math.max(e.slowSec || 0, spec.slow || 2.5);
+        battle.floats.push({ x:e.x, y:e.y-15, txt:`❄️${p.dmg}`, color:'#7dd3fc', t:0.55 });
+      }
+    });
+  } else if (p.target.hp > 0) {
+    p.target.hp -= p.dmg; p.target.flash = 0.14;
+    battle.floats.push({ x:p.target.x, y:p.target.y-15, txt:`🏹${p.dmg}`, color:'#6ee7b7', t:0.55 });
+  }
 }
 
 function applyAllyHit(ally, target, dmg, isCrit) {
@@ -1861,24 +2242,72 @@ function drawArenaBg(ctx, W, H) {
   }
   ctx.restore();
 
-  // Defense base line
-  ctx.strokeStyle = 'rgba(56,189,248,0.45)';
-  ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(22, H); ctx.stroke();
+  // 2D Castle Fortress Wall behind the backline (upgrades visually with G.castleLv!)
+  const cLv = G ? (G.castleLv || 1) : 1;
+  const cTier = getCastleTier(cLv);
+  const wallW = 34;
+  ctx.fillStyle = cTier.wall;
+  ctx.fillRect(0, 0, wallW, H);
+  // Battlements / Crenellations along right edge of wall
+  ctx.fillStyle = cTier.trim;
+  for (let y = 6; y < H - 10; y += 26) {
+    ctx.fillRect(wallW - 6, y, 9, 14);
+  }
+  // Castle vertical trim & level glow
+  ctx.strokeStyle = cLv >= 4 ? '#fde047' : cTier.trim;
+  ctx.lineWidth = cLv >= 4 ? 3 : 2;
+  ctx.beginPath(); ctx.moveTo(wallW + 2, 0); ctx.lineTo(wallW + 2, H); ctx.stroke();
+  // Castle flag / roof emblem at top-left
+  ctx.fillStyle = cTier.roof;
+  ctx.beginPath(); ctx.moveTo(4, 14); ctx.lineTo(26, 14); ctx.lineTo(15, 3); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(`Lv.${cLv}`, 16, 26);
+
+  // Draw up to 4 mounted Castle Weapons along the wall!
+  const cWeapons = G ? (G.castleWeapons || []) : [];
+  cWeapons.forEach((w, idx) => {
+    const wy = (H / (cWeapons.length + 1)) * (idx + 1);
+    const spec = CASTLE_WEAPONS[w.id];
+    const isFlash = battle && battle.castleTurrets && battle.castleTurrets[idx] && battle.castleTurrets[idx].flash > 0;
+    ctx.save();
+    ctx.translate(28, wy);
+    // Turret base platform
+    ctx.fillStyle = isFlash ? '#fff' : '#0f172a';
+    ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = spec.color; ctx.lineWidth = 2; ctx.stroke();
+    // Distinct weapon barrel/crystal
+    if (w.id === 'ballista') {
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(2, 0, 8, -1.1, 1.1); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(14, 0); ctx.stroke();
+    } else if (w.id === 'cannon') {
+      ctx.fillStyle = '#334155'; ctx.fillRect(-4, -5, 16, 10);
+      ctx.fillStyle = '#fb923c'; ctx.fillRect(10, -4, 4, 8);
+    } else if (w.id === 'frost') {
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(9, 0); ctx.lineTo(0, 9); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fill();
+    } else {
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-2, -7); ctx.lineTo(4, -2); ctx.lineTo(0, 2); ctx.lineTo(10, 0); ctx.stroke();
+    }
+    ctx.fillStyle = '#fde047'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`+${w.level}`, -6, 17);
+    ctx.restore();
+  });
 
   // Frontline / Backline guide dashed lines
   ctx.setLineDash([5, 5]);
   ctx.strokeStyle = 'rgba(148,163,184,0.22)';
   ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(W * 0.25, 0); ctx.lineTo(W * 0.25, H); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(W * 0.43, 0); ctx.lineTo(W * 0.43, H); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W * 0.27, 0); ctx.lineTo(W * 0.27, H); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W * 0.44, 0); ctx.lineTo(W * 0.44, H); ctx.stroke();
   ctx.setLineDash([]);
 
   ctx.fillStyle = 'rgba(148,163,184,0.55)';
   ctx.font = 'bold 10px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('후열 (원거리)', W * 0.16, H - 8);
-  ctx.fillText('전열 (근접)', W * 0.34, H - 8);
+  ctx.fillText('후열 (원거리)', W * 0.17, H - 8);
+  ctx.fillText('전열 (근접)', W * 0.35, H - 8);
   ctx.fillText('적 진격 구역', W * 0.72, H - 8);
 }
 
@@ -1896,6 +2325,7 @@ function draw2DAlly(ctx, u, x, y, opts = {}) {
   const evo = u.evolved || null;
   const tier = evo ? 4 : (lv >= 3 ? 3 : lv === 2 ? 2 : 1);
   const scale = tier === 4 ? 1.2 : tier === 3 ? 1.14 : tier === 2 ? 1.07 : 1.0;
+  const gInfo = getUnitGearStats(u);
 
   const bob = Math.sin(t * 4.5 + u.id) * 1.6;
   const lunge = Math.sin(swing * Math.PI) * 7.5;
@@ -1915,6 +2345,27 @@ function draw2DAlly(ctx, u, x, y, opts = {}) {
     ctx.strokeStyle = selected ? '#fbbf24' : (overdrive ? '#c084fc' : (u.prism ? '#ec4899' : (tier >= 3 ? '#fde047' : '#38bdf8')));
     ctx.lineWidth = (selected || tier >= 3) ? 2.4 : 1.6;
     ctx.stroke();
+  }
+
+  // Equipped Armor & Legendary Weapon Visuals!
+  if (gInfo.a) {
+    ctx.save();
+    if (gInfo.a.id === 'angel_wing') {
+      const wFlap = Math.sin(t * 7) * 3;
+      ctx.fillStyle = 'rgba(254,240,138,0.88)';
+      ctx.beginPath(); ctx.moveTo(-4, -2 + bob); ctx.lineTo(-22, -14 + wFlap + bob); ctx.lineTo(-18, 4 + wFlap + bob); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(4, -2 + bob); ctx.lineTo(22, -14 + wFlap + bob); ctx.lineTo(18, 4 + wFlap + bob); ctx.closePath(); ctx.fill();
+    } else if (gInfo.a.id === 'emperor_aegis' || gInfo.a.id === 'dragon_mail') {
+      ctx.strokeStyle = gInfo.a.color; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, -2 + bob, 18, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (gInfo.w && gInfo.w.tier === 'legend') {
+    ctx.save();
+    ctx.strokeStyle = gInfo.w.color; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.75;
+    ctx.beginPath(); ctx.arc(10, -2 + bob, 8 + Math.sin(t * 8) * 1.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
   }
 
   // Tier 3+ / Evolved Back Aura & Wings
@@ -2482,6 +2933,7 @@ function initArenaDragDrop() {
     if (battle || !G || !G.units.length) return;
     const pt = getLocalPt(ev);
     const W = cv.width || 640, H = cv.height || 290;
+    if (pt.x <= 40) { openCastleModal(); return; }
     let picked = null, bestD = 34;
     G.units.forEach(u => {
       const pos = getUnitCanvasPos(u, W, H);
@@ -2505,7 +2957,7 @@ function initArenaDragDrop() {
     if (!dragState || battle) return;
     const pt = getLocalPt(ev);
     const W = cv.width || 640, H = cv.height || 290;
-    const nx = Math.min(0.415, Math.max(0.075, (pt.x + dragState.offX) / W));
+    const nx = Math.min(0.42, Math.max(0.095, (pt.x + dragState.offX) / W));
     const ny = Math.min(0.84, Math.max(0.15, (pt.y + dragState.offY) / H));
     dragState.unit.posX = nx;
     dragState.unit.posY = ny;
@@ -2623,6 +3075,9 @@ function drawBattle() {
       ctx.strokeStyle = p.isCrit ? '#fde047' : '#6ee7b7'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(7, 0); ctx.stroke();
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(4, -3); ctx.lineTo(4, 3); ctx.closePath(); ctx.fill();
+    } else if (p.kind === 'cannon') {
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2; ctx.stroke();
     } else {
       ctx.fillStyle = p.isCrit ? '#fde047' : p.color;
       ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
@@ -2843,22 +3298,26 @@ function renderSlots() {
   }
 }
 
+let activeImpTipId = null;
 function renderImprintBadgesHtml(imprints) {
   return (imprints || []).map(id => {
     const imp = getImprintObj(id);
     const tierCls = imp.tier === 'legend' ? 'tier-legend' : imp.tier === 'rare' ? 'tier-rare' : '';
-    return `<span class="imp-badge ${tierCls}" data-imp="${imp.id}" onmouseenter="showImpTip(event,'${imp.id}')" onmousemove="moveImpTip(event)" onmouseleave="hideImpTip()">${imp.icon}${imp.name}</span>`;
+    return `<span class="imp-badge ${tierCls}" data-imp="${imp.id}">${imp.icon}${imp.name}</span>`;
   }).join('');
 }
 
 function showImpTip(ev, id) {
   const tip = document.getElementById('imp-tooltip');
   if (!tip) return;
-  const imp = getImprintObj(id);
-  const tierColor = imp.tier === 'legend' ? '#fde047' : imp.tier === 'rare' ? '#7dd3fc' : '#d8b4fe';
-  tip.style.borderColor = tierColor;
-  tip.innerHTML = `<div style="font-weight:900;color:${tierColor};margin-bottom:3px;">${imp.icon} ${imp.name} <span style="font-size:10px;opacity:0.85;">(${TIER_LABEL[imp.tier]})</span></div><div>${imp.desc}</div>`;
-  tip.classList.remove('hidden');
+  if (activeImpTipId !== id || tip.classList.contains('hidden')) {
+    activeImpTipId = id;
+    const imp = getImprintObj(id);
+    const tierColor = imp.tier === 'legend' ? '#fde047' : imp.tier === 'rare' ? '#7dd3fc' : '#d8b4fe';
+    tip.style.borderColor = tierColor;
+    tip.innerHTML = `<div style="font-weight:900;color:${tierColor};margin-bottom:3px;">${imp.icon} ${imp.name} <span style="font-size:10px;opacity:0.85;">(${TIER_LABEL[imp.tier]})</span></div><div>${imp.desc}</div>`;
+    tip.classList.remove('hidden');
+  }
   moveImpTip(ev);
 }
 function moveImpTip(ev) {
@@ -2870,15 +3329,38 @@ function moveImpTip(ev) {
   tip.style.top = y + 'px';
 }
 function hideImpTip() {
+  activeImpTipId = null;
   const tip = document.getElementById('imp-tooltip');
   if (tip) tip.classList.add('hidden');
 }
 
+function initImprintTooltipDelegation() {
+  if (document.body.dataset.impTipBound) return;
+  document.body.dataset.impTipBound = '1';
+  document.addEventListener('pointermove', (ev) => {
+    const badge = ev.target && ev.target.closest ? ev.target.closest('.imp-badge[data-imp]') : null;
+    if (badge) { showImpTip(ev, badge.getAttribute('data-imp')); }
+    else if (activeImpTipId !== null) { hideImpTip(); }
+  }, { passive: true });
+  document.addEventListener('pointerdown', hideImpTip, { passive: true });
+  window.addEventListener('blur', hideImpTip);
+  window.addEventListener('scroll', hideImpTip, { passive: true });
+}
+
 function renderRosterAndInspector() {
+  hideImpTip();
   document.getElementById('ui-unit-cnt').textContent = G.units.length;
   document.getElementById('absorb-hint').classList.toggle('hidden', G.absorbSourceId === null);
+  const gBtn = document.getElementById('btn-gear-shop');
+  if (gBtn) gBtn.disabled = Boolean(battle);
+  const cBtn = document.getElementById('btn-castle');
+  if (cBtn) cBtn.disabled = Boolean(battle);
   const repBtn = document.getElementById('btn-repair');
   if (repBtn) repBtn.disabled = Boolean(battle) || G.hp >= G.maxHp || G.gold < 150;
+  const cLvEl = document.getElementById('ui-castle-lv');
+  if (cLvEl) cLvEl.textContent = `Lv.${G.castleLv || 1}`;
+  const cCntEl = document.getElementById('ui-cw-cnt');
+  if (cCntEl) cCntEl.textContent = (G.castleWeapons || []).length;
 
   // Clean auto-sort: 전열 first -> 후열, then Level desc -> Evolved -> Prism -> ATK desc
   const sortedUnits = G.units.slice().sort((a, b) => {
@@ -2897,12 +3379,14 @@ function renderRosterAndInspector() {
     const card = document.createElement('div');
     card.className = `unit-card ${isSel ? 'selected' : ''} ${u.prism ? 'prism-unit' : ''} ${isAbsTarget ? 'absorb-target' : ''}`;
     card.onclick = () => selectUnit(u.id);
+    const gs = getUnitGearStats(u);
+    const gearIcons = (gs.w ? gs.w.icon : '') + (gs.a ? gs.a.icon : '');
     card.innerHTML = `
       <div class="u-top">
         <span class="u-name">${u.prism ? '🌈' : ''}${u.icon} ${u.name}${u.trainCnt ? '+' + u.trainCnt : ''}</span>
         <span class="u-pos ${u.role === 'front' ? 'pos-front' : 'pos-back'}">${u.role === 'front' ? '전열' : '후열'}</span>
       </div>
-      <div class="u-stats">Lv.${u.level} · ⚔️${u.atk} · ❤️${u.maxHp}</div>
+      <div class="u-stats">Lv.${u.level} · ⚔️${u.atk + gs.atk} · ❤️${u.maxHp + gs.hp}${gearIcons ? ' · ' + gearIcons : ''}</div>
       <div class="u-imp-wrap">${renderImprintBadgesHtml(u.imprints)}</div>`;
     grid.appendChild(card);
   });
@@ -2914,14 +3398,17 @@ function renderRosterAndInspector() {
   } else {
     const canEvo = sel.level >= 3 && !sel.evolved;
     const trainCost = getTrainCost(sel);
+    const gs = getUnitGearStats(sel);
     ins.innerHTML = `
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
         <b style="color:#fde047;">${sel.prism ? '🌈 ' : ''}${sel.icon} ${sel.name}${sel.trainCnt ? '+' + sel.trainCnt : ''} Lv.${sel.level}</b>
-        <span style="color:#94a3b8;font-size:11px;">⚔️${sel.atk} · ❤️${sel.maxHp}</span>
+        <span style="color:#94a3b8;font-size:11px;">⚔️${sel.atk + gs.atk} · ❤️${sel.maxHp + gs.hp}</span>
+        ${gs.w || gs.a ? `<span style="font-size:10px;color:#7dd3fc;font-weight:800;">[${gs.w ? gs.w.icon + gs.w.name : '무기없음'} / ${gs.a ? gs.a.icon + gs.a.name : '방어구없음'}]</span>` : ''}
         <span class="u-imp-wrap">${renderImprintBadgesHtml(sel.imprints)}</span>
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;">
         <button class="btn btn-soft" onclick="toggleUnitRole(${sel.id})">🔄 ${sel.role === 'front' ? '후열' : '전열'}</button>
+        <button class="btn btn-overdrive" onclick="openGearShopModal(${sel.id})">🛒 장비장착</button>
         <button class="btn btn-math" onclick="trainUnitGold(${sel.id})">💪 강화(${trainCost}G)</button>
         <button class="btn btn-amber" onclick="openImprintForge(${sel.id})">🎲 각인변경(${IMPRINT_REROLL_COST}G)</button>
         <button class="btn btn-amber" style="background:linear-gradient(135deg,#ea580c,#d97706);color:#fff;" onclick="startAbsorbMode(${sel.id})">🧬 흡수</button>
@@ -2995,7 +3482,8 @@ function serializeGameState() {
     grade: G.grade, wave: G.wave, bestWave: G.bestWave, endless: G.endless,
     endlessAtkMult: G.endlessAtkMult, endlessHpMult: G.endlessHpMult,
     hp: G.hp, maxHp: G.maxHp, gold: G.gold, combo: G.combo, totalSolved: G.totalSolved,
-    spinsUntilCore: G.spinsUntilCore, cores: G.cores, units: G.units, uidSeq: G.uidSeq
+    spinsUntilCore: G.spinsUntilCore, cores: G.cores, units: G.units, uidSeq: G.uidSeq,
+    castleLv: G.castleLv || 1, castleWeapons: G.castleWeapons || []
   };
 }
 
@@ -3018,6 +3506,8 @@ function restoreGameState(raw) {
   G.cores = Array.isArray(s.cores) ? s.cores : [];
   G.units = Array.isArray(s.units) && s.units.length ? s.units : G.units;
   G.uidSeq = Number(s.uidSeq || (G.units.length + 1));
+  G.castleLv = Number(s.castleLv || 1);
+  G.castleWeapons = Array.isArray(s.castleWeapons) ? s.castleWeapons : [];
   G.selectedUnitId = null;
   G.absorbSourceId = null;
   battle = null;
@@ -3211,7 +3701,7 @@ async function tryAutoCloudLogin() {
 
 window.addEventListener('beforeunload', sendBeaconSave);
 window.addEventListener('resize', () => { if (G && !battle) drawIdleArena(); });
-window.onload = () => { initGame(); initArenaDragDrop(); tryAutoCloudLogin(); };
+window.onload = () => { initGame(); initArenaDragDrop(); initImprintTooltipDelegation(); tryAutoCloudLogin(); };
 </script>
 </body>
 </html>
