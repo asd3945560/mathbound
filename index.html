@@ -354,7 +354,7 @@
       <div class="brand-logo">🎰</div>
       <div>
         <h1>매스바운드 <span style="color:#fbbf24;">MATHBOUND</span></h1>
-        <small>3×3 슬롯 소환 · 흡수 전직 · 수학 넛지 디펜스</small>
+        <small>3×3 슬롯 소환 · 합치기 전직 · 수학 디펜스</small>
       </div>
     </div>
     <div class="hud-pills">
@@ -389,9 +389,9 @@
       <div class="slot-housing">
         <div id="slot-grid" class="slot-grid"></div>
         <div class="nudge-row">
-          <button id="nudge-0" class="nudge-btn" onclick="requestMathNudge(0)" disabled>🧮 1열 넛지</button>
-          <button id="nudge-1" class="nudge-btn" onclick="requestMathNudge(1)" disabled>🧮 2열 넛지</button>
-          <button id="nudge-2" class="nudge-btn" onclick="requestMathNudge(2)" disabled>🧮 3열 넛지</button>
+          <button id="nudge-0" class="nudge-btn" onclick="requestMathNudge(0)" disabled>🧮 1줄 밀기</button>
+          <button id="nudge-1" class="nudge-btn" onclick="requestMathNudge(1)" disabled>🧮 2줄 밀기</button>
+          <button id="nudge-2" class="nudge-btn" onclick="requestMathNudge(2)" disabled>🧮 3줄 밀기</button>
         </div>
       </div>
 
@@ -435,12 +435,12 @@
 
       <div class="arena-box">
         <canvas id="battle-canvas"></canvas>
-        <div id="arena-badge" class="wave-banner-float">준비 단계 — 유닛 배치 · 흡수 · 전직 가능</div>
+        <div id="arena-badge" class="wave-banner-float">준비 단계 — 자리 옮기기 · 합치기 · 전직 가능</div>
       </div>
 
       <!-- Selected Unit Inspector -->
       <div id="inspector" class="inspector-bar">
-        <span style="color:#94a3b8;font-weight:700;">아래 아군 유닛을 클릭하면 <b>전열/후열 배치 · 흡수(각인 계승) · 분기 전직</b>을 할 수 있어요!</span>
+        <span style="color:#94a3b8;font-weight:700;">아래 아군 캐릭터를 클릭하면 <b>전열/후열 이동 · 합치기(능력 이어받기) · 전직</b>을 할 수 있어요!</span>
       </div>
 
       <!-- Roster -->
@@ -450,7 +450,7 @@
           <button id="btn-gear-shop" class="btn btn-overdrive" style="padding:5px 10px;font-size:11px;" onclick="openGearShopModal()">🛒 장비 상점</button>
           <button id="btn-castle" class="btn btn-amber" style="padding:5px 10px;font-size:11px;" onclick="openCastleModal()">🏰 성채 · 무기 (<span id="ui-castle-lv">Lv.1</span> · <span id="ui-cw-cnt">0</span>/4)</button>
           <button id="btn-repair" class="btn btn-soft" style="padding:5px 9px;font-size:10px;color:#fca5a5;" onclick="repairCastle()">🏰 성채 수리 +2❤️ (150G)</button>
-          <span id="absorb-hint" style="font-size:11px;font-weight:800;color:#fb7185;" class="hidden">제물로 흡수할 유닛을 클릭하세요! (취소: 같은 유닛 클릭)</span>
+          <span id="absorb-hint" style="font-size:11px;font-weight:800;color:#fb7185;" class="hidden">합칠 친구를 클릭하세요! (전장·아래 목록 모두 가능 / 취소: 같은 친구 클릭)</span>
         </div>
       </div>
       <div id="roster-grid" class="roster-grid"></div>
@@ -543,9 +543,26 @@
     </div>
     <div class="modal-body" style="font-size:12px;line-height:1.75;color:#cbd5e1;">
       <p style="margin-top:0;"><b>1. 3×3 슬롯 소환 & 프리즘 잭팟</b><br>코인으로 레버를 당겨 가로·세로·대각선 총 8줄 중 하나라도 맞추면 해당 계열 유닛이 소환됩니다. 🌈 프리즘 심볼이 포함되면 능력치 1.6배의 <b>프리즘 유닛</b>이 등장해요!</p>
-      <p><b>2. 🧮 수학 넛지 (운을 실력으로!)</b><br>스핀 후 아깝게 한 칸이 빗나갔다면 <b>1~3열 넛지</b> 버튼을 눌러 수학 문제를 맞혀 보세요. 해당 열의 릴을 한 칸 밀어 <b>강제로 잭팟을 완성</b>할 수 있습니다!</p>
-      <p><b>3. 🧬 유닛 흡수 & 분기형 전직</b><br>유닛을 눌러 다른 유닛을 <b>흡수</b>하면 레벨이 오르고 제물의 <b>고유 각인(관통·연타·흡혈·빙결 등)</b>을 계승합니다. <b>Lv.3</b>에 도달하면 <b>3갈래 상위 클래스(총 30종!)</b>로 자유롭게 전직할 수 있어요!</p>
+      <p><b>2. 🧮 수학 한 칸 밀기 (운을 실력으로!)</b><br>스핀 후 아깝게 한 칸이 빗나갔다면 <b>1~3줄 밀기</b> 버튼을 눌러 수학 문제를 맞혀 보세요. 해당 줄을 한 칸 아래로 밀어 <b>강제로 잭팟을 완성</b>할 수 있어요!</p>
+      <p><b>3. 🧬 캐릭터 합치기 & 3갈래 전직</b><br>캐릭터를 눌러 <b>합치기</b>를 선택한 뒤 전장이나 아래 목록의 다른 친구를 누르면 레벨이 오르고 <b>고유 각인(관통·연타·흡혈·빙결 등)</b>을 이어받습니다. <b>Lv.3</b>이 되면 <b>3갈래 전직(총 30종!)</b>을 고를 수 있어요!</p>
       <p style="margin-bottom:0;"><b>4. 🌍 5개 챕터 바이옴 · 5종 고유 보스 · 무한 스테이지</b><br>10웨이브마다 배경과 몬스터가 완전히 달라지며, <b>비홀더(W10) → 화염 드래곤(W20) → 빙결 타이탄(W30) → 해골 대마왕 리치(W40) → 크라켄 황제(W50)</b>까지 크기와 패턴이 모두 다른 보스가 등장합니다. 50웨이브 이후에도 <b>★2, ★3 각성 무한 모드</b>로 끝없이 도전할 수 있어요!</p>
+    </div>
+  </div>
+</div>
+
+<!-- HIGH-LEVEL ABSORB / MERGE CONFIRM MODAL -->
+<div id="modal-absorb-confirm" class="modal-bg hidden">
+  <div class="modal-box" style="border-color:#fb923c;max-width:410px;">
+    <div class="modal-hdr" style="background:linear-gradient(90deg,#c2410c,#ea580c);">
+      <span>⚠️ 고레벨 캐릭터 합치기 확인</span>
+      <button class="modal-close" onclick="cancelPendingAbsorb()">✕</button>
+    </div>
+    <div class="modal-body" style="text-align:center;">
+      <div id="absorb-confirm-msg" style="font-size:13px;color:#f1f5f9;line-height:1.65;margin-bottom:14px;"></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-soft" style="flex:1;" onclick="cancelPendingAbsorb()">❌ 취소</button>
+        <button class="btn btn-amber" style="flex:1;background:linear-gradient(135deg,#ea580c,#f59e0b);color:#fff;" onclick="confirmPendingAbsorb()">✅ 네, 합치기</button>
+      </div>
     </div>
   </div>
 </div>
@@ -798,7 +815,7 @@ function rollRandomImprint(excludeList = []) {
 const CORES = [
   { id:'prism_luck', name:'프리즘 프리즘 코어', icon:'🌈', desc:'슬롯에 🌈 프리즘 심볼 등장 확률 3배 증가!' },
   { id:'jackpot_gold', name:'황금 잭팟 코어', icon:'💰', desc:'슬롯 라인 매칭 시마다 보너스 +45G 획득!' },
-  { id:'absorb_boost', name:'포식자 흡수 코어', icon:'🧬', desc:'유닛 흡수 시 상승하는 공격력·체력 1.6배!' },
+  { id:'absorb_boost', name:'파워 합치기 코어', icon:'🧬', desc:'캐릭터를 합칠 때 오르는 공격력·체력 1.6배!' },
   { id:'atk_speed', name:'가속 시계 코어', icon:'⚡', desc:'모든 아군 유닛 공격 속도 +28% 영구 증가!' },
   { id:'back_shield', name:'후열 수호 코어', icon:'🛡️', desc:'전투 시작 시 후열 유닛에게 체력 50% 보호막 부여!' },
   { id:'math_genius', name:'수학 천재 코어', icon:'🧮', desc:'수학 문제 정답 시 코인 보상 +40G & 콤보 2배 충전!' },
@@ -1075,7 +1092,7 @@ function hasCore(id) { return G.cores.includes(id); }
 function addUnit(famId, isPrism = false) {
   if (G.units.length >= 8) {
     G.gold += 35;
-    showToast('병력이 가득 차서 +35G로 환급되었어요! (흡수로 자리를 비우세요)');
+    showToast('병력이 가득 차서 +35G로 돌려받았어요! (합치기로 자리를 비워보세요)');
     return null;
   }
   const f = FAMILIES[famId];
@@ -1196,11 +1213,11 @@ function evaluateSlots(fromNudge) {
   } else {
     if (!fromNudge) {
       G.canNudge = true;
-      logEl.textContent = '아까워요! 원하는 열의 [🧮 넛지]로 수학 문제를 풀고 릴을 밀어보세요!';
+      logEl.textContent = '아까워요! 원하는 줄의 [🧮 1~3줄 밀기]로 수학 문제를 풀고 한 칸 밀어보세요!';
     } else {
       G.canNudge = false;
       G.gold += 25;
-      logEl.textContent = '넛지 완료! 매칭은 안 됐지만 위로 코인 +25G 획득!';
+      logEl.textContent = '한 칸 밀기 완료! 매칭은 안 됐지만 위로 코인 +25G 획득!';
     }
   }
 
@@ -1296,6 +1313,8 @@ function openCoreModal() {
 /* =========================================================================
 5. UNIT POSITIONING, ABSORPTION (IMPRINT INHERITANCE) & BRANCHING EVOLUTION
 ========================================================================= */
+let pendingAbsorb = null;
+
 function selectUnit(id) {
   if (battle) { showToast('전투 중에는 배치를 바꿀 수 없어요!'); return; }
   SFX.tap();
@@ -1305,7 +1324,7 @@ function selectUnit(id) {
       renderAll();
       return;
     }
-    performAbsorb(G.absorbSourceId, id);
+    requestAbsorb(G.absorbSourceId, id);
     return;
   }
   G.selectedUnitId = (G.selectedUnitId === id) ? null : id;
@@ -1313,9 +1332,50 @@ function selectUnit(id) {
 }
 
 function startAbsorbMode(targetId) {
-  if (G.units.length <= 1) { showToast('흡수할 다른 유닛이 필요해요!'); return; }
+  if (G.units.length <= 1) { showToast('합칠 다른 캐릭터가 필요해요!'); return; }
   SFX.tap();
   G.absorbSourceId = targetId;
+  renderAll();
+}
+
+function requestAbsorb(hostId, foodId) {
+  const host = G.units.find(u => u.id === hostId);
+  const food = G.units.find(u => u.id === foodId);
+  if (!host || !food) return;
+
+  // 고레벨(현재 캐릭터보다 레벨이 높거나 Lv.3 이상 또는 전직 완료) 캐릭터를 합칠 때는 확인 창 표시
+  if (food.level > host.level || food.level >= 3 || Boolean(food.evolved)) {
+    pendingAbsorb = { hostId, foodId };
+    const tags = [];
+    if (food.level > host.level) tags.push('더 높은 레벨');
+    if (food.evolved) tags.push('전직 완료');
+    if (food.prism) tags.push('🌈 프리즘');
+    const tagText = tags.length ? ` <span style="color:#fde047;font-weight:900;">(${tags.join(' · ')})</span>` : '';
+    document.getElementById('absorb-confirm-msg').innerHTML = `
+      <div style="background:rgba(239,68,68,0.16);border:1.5px solid rgba(248,113,113,0.55);border-radius:12px;padding:10px;margin-bottom:10px;">
+        <div style="font-size:15px;font-weight:900;color:#fca5a5;">${food.icon} ${food.name} Lv.${food.level}${tagText}</div>
+        <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">이 고레벨 캐릭터가 사라지고 재료로 합쳐집니다!</div>
+      </div>
+      <div><b style="color:#fde047;">${host.icon} ${host.name} Lv.${host.level}</b>에게 합쳐서<br><b style="color:#34d399;font-size:15px;">Lv.${host.level + food.level}</b>로 만들까요?</div>
+    `;
+    openModal('modal-absorb-confirm');
+    return;
+  }
+  performAbsorb(hostId, foodId);
+}
+
+function confirmPendingAbsorb() {
+  if (!pendingAbsorb) { closeModal('modal-absorb-confirm'); return; }
+  const { hostId, foodId } = pendingAbsorb;
+  pendingAbsorb = null;
+  closeModal('modal-absorb-confirm');
+  performAbsorb(hostId, foodId);
+}
+
+function cancelPendingAbsorb() {
+  pendingAbsorb = null;
+  G.absorbSourceId = null;
+  closeModal('modal-absorb-confirm');
   renderAll();
 }
 
@@ -1340,7 +1400,7 @@ function performAbsorb(hostId, foodId) {
   G.absorbSourceId = null;
   G.selectedUnitId = host.id;
   SFX.ok();
-  showToast(`🧬 ${host.icon}${host.name} Lv.${host.level} 성장! 각인 계승 완료!`);
+  showToast(`🧬 ${host.icon}${host.name} Lv.${host.level} 합치기 완료! 능력 이어받기 성공!`);
   renderAll();
   scheduleCloudSave();
 }
@@ -3164,6 +3224,16 @@ function drawIdleArena(now = performance.now()) {
       ctx.beginPath(); ctx.ellipse(pos.x, pos.y + 14, 18, 6, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
+    const isAbsTarget = G.absorbSourceId !== null && G.absorbSourceId !== u.id;
+    if (isAbsTarget) {
+      const pulse = 0.55 + 0.45 * Math.sin(t * 7);
+      ctx.save();
+      ctx.strokeStyle = `rgba(251, 113, 133, ${0.55 + pulse * 0.45})`;
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.arc(pos.x, drawY, 21 + pulse * 2.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
     draw2DAlly(ctx, u, pos.x, drawY, { time: t, selected: u.id === G.selectedUnitId || isDragging });
     ctx.font = 'bold 10px sans-serif';
     ctx.fillStyle = isDragging ? '#7dd3fc' : '#fde047';
@@ -3210,6 +3280,12 @@ function initArenaDragDrop() {
       if (d < bestD) { bestD = d; picked = { u, pos }; }
     });
     if (!picked) return;
+
+    // 합치기 모드일 때는 전장 캐릭터를 클릭해도 바로 합치기(고레벨은 확인창) 실행!
+    if (G.absorbSourceId !== null) {
+      selectUnit(picked.u.id);
+      return;
+    }
 
     // Seed normalized coords on first grab so movement starts smoothly
     picked.u.posX = picked.pos.x / W;
@@ -3516,7 +3592,7 @@ function openMathQuiz(mode, extra = {}) {
     add_imp: '✨ 각인 슬롯 해금 시험 (정답 시 슬롯 추가!)',
     up_castle: '🏰 성채 업그레이드 시험 (정답 시 성채 진화!)',
     up_cw: '🎯 성채 무기 강화 시험 (정답 시 무기 강화!)',
-    nudge: `🎯 ${extra.col + 1}열 수학 넛지 (정답 시 릴 밀기!)`,
+    nudge: `🎯 ${extra.col + 1}줄 한 칸 밀기 (정답 시 슬롯 이동!)`,
     overdrive: '⚡ 수학 각성! (정답 시 전군 공속 2배!)',
     evolve: '👑 전직 각성 시험 (정답 시 스탯 +25%!)'
   };
@@ -3591,7 +3667,7 @@ function submitMath(ans) {
         completeEvolution(mathContext.unitId, mathContext.evoId, false);
       } else if (mathContext.mode === 'nudge') {
         G.canNudge = false;
-        showToast('넛지 실패! 다음 스핀에서 다시 노려보세요.');
+        showToast('한 칸 밀기 실패! 다음 스핀에서 다시 도전해 보세요.');
       } else if (['spin','train','reroll_imp','add_imp','up_castle','up_cw'].includes(mathContext.mode)) {
         showToast('오답! 골드는 차감되지 않았어요. 문제를 다시 풀어 도전해 보세요!');
       }
@@ -3781,7 +3857,7 @@ function renderRosterAndInspector() {
         <button class="btn btn-overdrive" onclick="openGearShopModal(${sel.id})">🛒 장비장착</button>
         <button class="btn btn-math" onclick="trainUnitGold(${sel.id})">💪 강화(${trainCost}G)</button>
         <button class="btn btn-amber" onclick="openImprintForge(${sel.id})">🎲 각인변경(${IMPRINT_REROLL_COST}G)</button>
-        <button class="btn btn-amber" style="background:linear-gradient(135deg,#ea580c,#d97706);color:#fff;" onclick="startAbsorbMode(${sel.id})">🧬 흡수</button>
+        <button class="btn btn-amber" style="background:linear-gradient(135deg,#ea580c,#d97706);color:#fff;" onclick="startAbsorbMode(${sel.id})">🧬 합치기</button>
         ${canEvo ? `<button class="btn btn-overdrive" onclick="openEvolveModal(${sel.id})">👑 전직(${EVOLVE_COST}G)</button>` : ''}
         <button class="btn btn-rose" onclick="sellUnit(${sel.id})">🪙 판매(+${20*sel.level}G)</button>
       </div>`;
