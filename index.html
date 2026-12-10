@@ -1072,6 +1072,11 @@ function spinSlot() {
     showToast('코인이 부족해요! 아래 [수학 문제로 코인 채굴]을 눌러보세요!');
     return;
   }
+  openMathQuiz('spin');
+}
+
+function executeSpinSlot() {
+  if (G.spinning || battle || G.gold < G.spinCost) return;
   G.gold -= G.spinCost;
   G.spinning = true;
   G.canNudge = false;
@@ -1308,6 +1313,15 @@ function trainUnitGold(id) {
   if (!u) return;
   const cost = getTrainCost(u);
   if (G.gold < cost) { SFX.err(); showToast(`골드가 부족해요! (필요: ${cost}G)`); return; }
+  openMathQuiz('train', { unitId: id });
+}
+
+function executeTrainUnit(id) {
+  if (battle) return;
+  const u = G.units.find(x => x.id === id);
+  if (!u) return;
+  const cost = getTrainCost(u);
+  if (G.gold < cost) return;
   G.gold -= cost;
   u.trainCnt = (u.trainCnt || 0) + 1;
   const addAtk = Math.max(4, Math.round(u.atk * 0.16));
@@ -1337,6 +1351,14 @@ function upgradeCastle() {
   if (battle) { showToast('전투 중에는 업그레이드할 수 없어요!'); return; }
   const cost = getCastleUpgradeCost(G.castleLv);
   if (G.gold < cost) { SFX.err(); showToast(`골드가 부족해요! (필요: ${cost}G)`); return; }
+  closeModal('modal-castle');
+  openMathQuiz('up_castle');
+}
+
+function executeUpgradeCastle() {
+  if (battle) return;
+  const cost = getCastleUpgradeCost(G.castleLv);
+  if (G.gold < cost) return;
   G.gold -= cost;
   G.castleLv++;
   G.maxHp += 2;
@@ -1370,6 +1392,16 @@ function upgradeCastleWeapon(slotIdx) {
   if (!w) return;
   const cost = getCastleWeaponUpgradeCost(w);
   if (G.gold < cost) { SFX.err(); showToast(`골드가 부족해요! (필요: ${cost}G)`); return; }
+  closeModal('modal-castle');
+  openMathQuiz('up_cw', { slotIdx });
+}
+
+function executeUpgradeCastleWeapon(slotIdx) {
+  if (battle) return;
+  const w = G.castleWeapons[slotIdx];
+  if (!w) return;
+  const cost = getCastleWeaponUpgradeCost(w);
+  if (G.gold < cost) return;
   G.gold -= cost;
   w.level++;
   const spec = CASTLE_WEAPONS[w.id];
@@ -1585,6 +1617,13 @@ function rerollUnitImprint(unitId, slotIdx) {
   const u = G.units.find(x => x.id === unitId);
   if (!u || battle) return;
   if (G.gold < IMPRINT_REROLL_COST) { SFX.err(); showToast(`골드가 부족해요! (필요: ${IMPRINT_REROLL_COST}G)`); return; }
+  closeModal('modal-imprint');
+  openMathQuiz('reroll_imp', { unitId, slotIdx });
+}
+
+function executeRerollImprint(unitId, slotIdx) {
+  const u = G.units.find(x => x.id === unitId);
+  if (!u || battle || G.gold < IMPRINT_REROLL_COST) return;
   G.gold -= IMPRINT_REROLL_COST;
   const nextId = rollRandomImprint(u.imprints);
   u.imprints[slotIdx] = nextId;
@@ -1600,6 +1639,13 @@ function addUnitImprintSlot(unitId) {
   const u = G.units.find(x => x.id === unitId);
   if (!u || battle || u.imprints.length >= 3) return;
   if (G.gold < IMPRINT_ADD_COST) { SFX.err(); showToast(`골드가 부족해요! (필요: ${IMPRINT_ADD_COST}G)`); return; }
+  closeModal('modal-imprint');
+  openMathQuiz('add_imp', { unitId });
+}
+
+function executeAddImprintSlot(unitId) {
+  const u = G.units.find(x => x.id === unitId);
+  if (!u || battle || u.imprints.length >= 3 || G.gold < IMPRINT_ADD_COST) return;
   G.gold -= IMPRINT_ADD_COST;
   const nextId = rollRandomImprint(u.imprints);
   u.imprints.push(nextId);
@@ -3176,6 +3222,12 @@ function openMathQuiz(mode, extra = {}) {
 
   const titles = {
     mine: '🧮 수학 코인 채굴 (+60G + 콤보)',
+    spin: '🎰 레버 당기기 시험 (정답 시 슬롯 회전!)',
+    train: '💪 유닛 훈련 강화 시험 (정답 시 스탯 UP!)',
+    reroll_imp: '🎲 각인 변경 시험 (정답 시 각인 재련!)',
+    add_imp: '✨ 각인 슬롯 해금 시험 (정답 시 슬롯 추가!)',
+    up_castle: '🏰 성채 업그레이드 시험 (정답 시 성채 진화!)',
+    up_cw: '🎯 성채 무기 강화 시험 (정답 시 무기 강화!)',
     nudge: `🎯 ${extra.col + 1}열 수학 넛지 (정답 시 릴 밀기!)`,
     overdrive: '⚡ 수학 각성! (정답 시 전군 공속 2배!)',
     evolve: '👑 전직 각성 시험 (정답 시 스탯 +25%!)'
@@ -3218,6 +3270,18 @@ function submitMath(ans) {
         G.gold += gain;
         showToast(`🪙 수학 채굴 성공! +${gain}G (🔥${G.combo}콤보)`);
         renderAll();
+      } else if (mathContext.mode === 'spin') {
+        executeSpinSlot();
+      } else if (mathContext.mode === 'train') {
+        executeTrainUnit(mathContext.unitId);
+      } else if (mathContext.mode === 'reroll_imp') {
+        executeRerollImprint(mathContext.unitId, mathContext.slotIdx);
+      } else if (mathContext.mode === 'add_imp') {
+        executeAddImprintSlot(mathContext.unitId);
+      } else if (mathContext.mode === 'up_castle') {
+        executeUpgradeCastle();
+      } else if (mathContext.mode === 'up_cw') {
+        executeUpgradeCastleWeapon(mathContext.slotIdx);
       } else if (mathContext.mode === 'nudge') {
         applyNudge(mathContext.col);
       } else if (mathContext.mode === 'overdrive') {
@@ -3240,6 +3304,8 @@ function submitMath(ans) {
       } else if (mathContext.mode === 'nudge') {
         G.canNudge = false;
         showToast('넛지 실패! 다음 스핀에서 다시 노려보세요.');
+      } else if (['spin','train','reroll_imp','add_imp','up_castle','up_cw'].includes(mathContext.mode)) {
+        showToast('오답! 골드는 차감되지 않았어요. 문제를 다시 풀어 도전해 보세요!');
       }
       renderAll();
     }, 1150);
