@@ -195,13 +195,34 @@
   }
   @media (max-width: 720px) { .roster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .unit-card {
-    background: var(--panel-2); border: 2px solid var(--border); border-radius: 14px;
-    padding: 8px 9px; cursor: pointer; position: relative; transition: 0.14s;
-    display: flex; flex-direction: column; gap: 4px; min-width: 0;
+    background: var(--panel-2); border: 2px solid var(--fam-border, var(--border));
+    border-left: 5px solid var(--fam-accent, var(--border));
+    border-radius: 14px; padding: 8px 9px; cursor: pointer; position: relative; transition: 0.14s;
+    display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow: hidden;
   }
-  .unit-card:hover { border-color: var(--cyan); transform: translateY(-1px); }
-  .unit-card.selected { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(251,191,36,0.35); background: #262f52; }
-  .unit-card.prism-unit { border-color: #ec4899; background: linear-gradient(135deg, #2b1a3d, #1e293b); box-shadow: 0 0 12px rgba(236,72,153,0.45); }
+  /* 캐릭터 계열별 고유 카드 색상 테마 (한눈에 구분 가능) */
+  .unit-card.fam-warrior      { --fam-border: rgba(245,158,11,0.75); --fam-accent: #fbbf24; background: linear-gradient(135deg, rgba(180,83,9,0.44), rgba(34,26,16,0.92)); }
+  .unit-card.fam-archer       { --fam-border: rgba(16,185,129,0.75); --fam-accent: #34d399; background: linear-gradient(135deg, rgba(5,150,105,0.44), rgba(14,34,28,0.92)); }
+  .unit-card.fam-spearman     { --fam-border: rgba(59,130,246,0.80); --fam-accent: #60a5fa; background: linear-gradient(135deg, rgba(29,78,216,0.48), rgba(15,24,48,0.92)); }
+  .unit-card.fam-mage         { --fam-border: rgba(168,85,247,0.80); --fam-accent: #c084fc; background: linear-gradient(135deg, rgba(126,34,206,0.46), rgba(30,16,48,0.92)); }
+  .unit-card.fam-cavalry      { --fam-border: rgba(249,115,22,0.80); --fam-accent: #fb923c; background: linear-gradient(135deg, rgba(194,65,12,0.48), rgba(40,20,12,0.92)); }
+  .unit-card.fam-duelist      { --fam-border: rgba(244,63,94,0.80);  --fam-accent: #fb7185; background: linear-gradient(135deg, rgba(190,18,60,0.46), rgba(40,14,24,0.92)); }
+  .unit-card.fam-dragonknight { --fam-border: rgba(239,68,68,0.88);  --fam-accent: #f87171; background: linear-gradient(135deg, rgba(153,27,27,0.56), rgba(42,10,12,0.94)); }
+  .unit-card.fam-mecha        { --fam-border: rgba(6,182,212,0.82);  --fam-accent: #22d3ee; background: linear-gradient(135deg, rgba(8,145,178,0.48), rgba(10,32,42,0.92)); }
+  .unit-card.fam-angel        { --fam-border: rgba(254,240,138,0.88);--fam-accent: #fef08a; background: linear-gradient(135deg, rgba(161,98,7,0.42), rgba(52,46,20,0.92)); }
+  .unit-card.fam-cosmic       { --fam-border: rgba(129,140,248,0.86);--fam-accent: #a5b4fc; background: linear-gradient(135deg, rgba(67,56,202,0.54), rgba(18,14,50,0.95)); }
+  .unit-card .u-name { color: #f8fafc; text-shadow: 0 1px 2px rgba(0,0,0,0.55); }
+  .unit-card:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .unit-card.prism-unit { box-shadow: inset 0 0 0 1px rgba(236,72,153,0.55), 0 0 11px rgba(236,72,153,0.42); }
+  .unit-card.prism-unit::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2.5px;
+    background: linear-gradient(90deg, #f472b6, #facc15, #34d399, #38bdf8, #c084fc);
+  }
+  .unit-card.selected {
+    border-color: #fde047; border-left-color: var(--fam-accent, #fde047);
+    box-shadow: 0 0 0 2.5px rgba(253,224,71,0.55), 0 4px 14px rgba(250,204,21,0.28);
+    filter: brightness(1.1);
+  }
   .unit-card.absorb-target { border-color: #ef4444; animation: pulseRed 0.9s infinite; }
   .u-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 11px; font-weight: 900; min-width: 0; }
   .u-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
@@ -424,7 +445,7 @@
 
       <!-- Roster -->
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-        <span style="font-size:12px;font-weight:900;color:#e2e8f0;">🪖 보유 병력 (<span id="ui-unit-cnt">0</span>/8) <span style="font-size:10px;color:#94a3b8;font-weight:700;">(전열→후열·레벨순 자동 정렬)</span></span>
+        <span style="font-size:12px;font-weight:900;color:#e2e8f0;">🪖 보유 병력 (<span id="ui-unit-cnt">0</span>/8) <span style="font-size:10px;color:#94a3b8;font-weight:700;">(종류별·레벨순 자동 정렬)</span></span>
         <div style="display:flex;align-items:center;gap:6px;">
           <button id="btn-gear-shop" class="btn btn-overdrive" style="padding:5px 10px;font-size:11px;" onclick="openGearShopModal()">🛒 장비 상점</button>
           <button id="btn-castle" class="btn btn-amber" style="padding:5px 10px;font-size:11px;" onclick="openCastleModal()">🏰 성채 · 무기 (<span id="ui-castle-lv">Lv.1</span> · <span id="ui-cw-cnt">0</span>/4)</button>
@@ -3703,9 +3724,11 @@ function renderRosterAndInspector() {
   const cCntEl = document.getElementById('ui-cw-cnt');
   if (cCntEl) cCntEl.textContent = (G.castleWeapons || []).length;
 
-  // Clean auto-sort: 전열 first -> 후열, then Level desc -> Evolved -> Prism -> ATK desc
+  // Clean auto-sort: 같은 캐릭터 종류(계열)별 묶음 -> 레벨 내림차순 -> 전직 -> 프리즘 -> 공격력순
   const sortedUnits = G.units.slice().sort((a, b) => {
-    if (a.role !== b.role) return a.role === 'front' ? -1 : 1;
+    const fa = FAMILY_KEYS.indexOf(a.famId);
+    const fb = FAMILY_KEYS.indexOf(b.famId);
+    if (fa !== fb) return fa - fb;
     if (b.level !== a.level) return b.level - a.level;
     if (Boolean(b.evolved) !== Boolean(a.evolved)) return b.evolved ? 1 : -1;
     if (Boolean(b.prism) !== Boolean(a.prism)) return b.prism ? 1 : -1;
@@ -3718,7 +3741,7 @@ function renderRosterAndInspector() {
     const isSel = G.selectedUnitId === u.id;
     const isAbsTarget = G.absorbSourceId !== null && G.absorbSourceId !== u.id;
     const card = document.createElement('div');
-    card.className = `unit-card ${isSel ? 'selected' : ''} ${u.prism ? 'prism-unit' : ''} ${isAbsTarget ? 'absorb-target' : ''}`;
+    card.className = `unit-card fam-${u.famId} ${isSel ? 'selected' : ''} ${u.prism ? 'prism-unit' : ''} ${isAbsTarget ? 'absorb-target' : ''}`;
     card.onclick = () => selectUnit(u.id);
     const gs = getUnitGearStats(u);
     const gearIcons = (gs.w ? gs.w.icon : '') + (gs.a ? gs.a.icon : '');
