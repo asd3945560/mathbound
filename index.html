@@ -2191,10 +2191,11 @@ function battleLoop(now) {
     });
     if (!target) return;
 
-    if (bestD > a.range) {
-      const spd = a.ref.role === 'front' ? 52 : 28;
+    const reach = a.range + (target.r || 14) * 0.55;
+    if (bestD > reach) {
+      const spd = a.ref.role === 'front' ? 62 : 42;
       const dx = (target.x - a.x) / bestD, dy = (target.y - a.y) / bestD;
-      a.x = Math.min(W * 0.72, Math.max(28, a.x + dx * spd * dt));
+      a.x = Math.min(W - 22, Math.max(28, a.x + dx * spd * dt));
       a.y = Math.min(H - 26, Math.max(32, a.y + dy * spd * dt));
       a.walkT += dt * 11;
     } else {
