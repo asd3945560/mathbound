@@ -1090,14 +1090,32 @@ function initGame() {
 function hasCore(id) { return G.cores.includes(id); }
 
 function addUnit(famId, isPrism = false) {
-  if (G.units.length >= 8) {
-    G.gold += 35;
-    showToast('병력이 가득 차서 +35G로 돌려받았어요! (흡수성장으로 자리를 비워보세요)');
-    return null;
-  }
   const f = FAMILIES[famId];
   const rollMult = 0.92 + Math.random() * 0.22; // Slotbound random option roll
   const prismM = isPrism ? 1.6 : 1.0;
+  const newHp = Math.round(f.hp * rollMult * prismM);
+  const newAtk = Math.round(f.atk * rollMult * prismM);
+
+  // 병력이 가득 찼을 때(8/8): 버리지 않고 같은 계열(또는 선택한 캐릭터)에게 즉시 자동 흡수성장!
+  if (G.units.length >= 8) {
+    const sel = G.units.find(u => u.id === G.selectedUnitId);
+    const sameFam = G.units.filter(u => u.famId === famId).sort((a, b) => b.level - a.level);
+    let host = (sel && sel.famId === famId) ? sel : (sameFam[0] || sel || G.units.slice().sort((a, b) => b.level - a.level)[0]);
+    if (host) {
+      const mult = hasCore('absorb_boost') ? 1.6 : 1.0;
+      host.level += 1;
+      host.maxHp += Math.round(newHp * 0.45 * mult);
+      host.atk += Math.round(newAtk * 0.48 * mult);
+      if (isPrism) host.prism = true;
+      if (!host.imprints.includes(f.imprint.id) && host.imprints.length < 3) host.imprints.push(f.imprint.id);
+      host.absorbFlashUntil = performance.now() + 1800;
+      G.selectedUnitId = host.id;
+      showToast(`🧬 병력 만원(8/8) → ${host.icon}${host.name} Lv.${host.level} 자동 흡수성장!`);
+      return { ...host, _autoAbsorbed: true, _foodIcon: f.icon, _foodName: f.name };
+    }
+    return null;
+  }
+
   const u = {
     id: G.uidSeq++,
     famId, name: f.name, icon: f.icon,
@@ -1105,8 +1123,8 @@ function addUnit(famId, isPrism = false) {
     level: 1, xp: 0,
     prism: isPrism,
     evolved: null, faction: null,
-    maxHp: Math.round(f.hp * rollMult * prismM),
-    atk: Math.round(f.atk * rollMult * prismM),
+    maxHp: newHp,
+    atk: newAtk,
     range: f.range,
     cd: f.cd,
     color: f.color,
@@ -1206,7 +1224,10 @@ function evaluateSlots(fromNudge) {
       const u = addUnit(w.sym, w.prism);
       const bonusG = (hasCore('jackpot_gold') ? 45 : 0) + (wins.length >= 2 ? 40 : 0);
       if (bonusG > 0) G.gold += bonusG;
-      if (u) msgParts.push(`${w.prism ? '🌈프리즘 ' : ''}${u.icon}${u.name}`);
+      if (u) {
+        if (u._autoAbsorbed) msgParts.push(`🧬${u.icon}${u.name} Lv.${u.level} 자동 흡수성장!`);
+        else msgParts.push(`${w.prism ? '🌈프리즘 ' : ''}${u.icon}${u.name}`);
+      }
     });
     logEl.textContent = `${wins.length >= 2 ? '🎉 메가 잭팟!! ' : '✨ 소환 성공! '}${msgParts.join(', ')}`;
     G.canNudge = false;
