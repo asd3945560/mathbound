@@ -544,7 +544,7 @@
     <div class="modal-body" style="font-size:12px;line-height:1.75;color:#cbd5e1;">
       <p style="margin-top:0;"><b>1. 3×3 슬롯 소환 & 프리즘 잭팟</b><br>코인으로 레버를 당겨 가로·세로·대각선 총 8줄 중 하나라도 맞추면 해당 계열 유닛이 소환됩니다. 🌈 프리즘 심볼이 포함되면 능력치 1.6배의 <b>프리즘 유닛</b>이 등장해요!</p>
       <p><b>2. 🧮 수학 한 칸 밀기 (운을 실력으로!)</b><br>스핀 후 아깝게 한 칸이 빗나갔다면 <b>1~3줄 밀기</b> 버튼을 눌러 수학 문제를 맞혀 보세요. 해당 줄을 한 칸 아래로 밀어 <b>강제로 잭팟을 완성</b>할 수 있어요!</p>
-      <p><b>3. 🧬 캐릭터 흡수성장 & 3갈래 전직</b><br>캐릭터를 눌러 <b>흡수성장</b>을 선택한 뒤 전장이나 아래 목록의 다른 캐릭터를 누르면 레벨이 오르고 <b>고유 각인(관통·연타·흡혈·빙결 등)</b>을 이어받습니다. <b>Lv.3</b>이 되면 <b>3갈래 전직(총 30종!)</b>을 고를 수 있어요!</p>
+      <p><b>3. 🧬 캐릭터 흡수성장 & 1차·2차 전직</b><br>캐릭터를 눌러 <b>흡수성장</b>으로 레벨을 올리면 <b>고유 각인</b>을 이어받습니다. <b>Lv.3</b>에 <b>1차 3갈래 전직(30종)</b>, <b>Lv.6</b>에 <b>2차 각성 전직(패왕·불멸자·신화)</b>까지 총 2번 전직할 수 있어요!</p>
       <p style="margin-bottom:0;"><b>4. 🌍 5개 챕터 바이옴 · 5종 고유 보스 · 무한 스테이지</b><br>10웨이브마다 배경과 몬스터가 완전히 달라지며, <b>비홀더(W10) → 화염 드래곤(W20) → 빙결 타이탄(W30) → 해골 대마왕 리치(W40) → 크라켄 황제(W50)</b>까지 크기와 패턴이 모두 다른 보스가 등장합니다. 50웨이브 이후에도 <b>★2, ★3 각성 무한 모드</b>로 끝없이 도전할 수 있어요!</p>
     </div>
   </div>
@@ -1122,7 +1122,7 @@ function addUnit(famId, isPrism = false) {
     role: f.role, // 'front' | 'back'
     level: 1, xp: 0,
     prism: isPrism,
-    evolved: null, faction: null,
+    evolved: null, evolved2: null, faction: null,
     maxHp: newHp,
     atk: newAtk,
     range: f.range,
@@ -1369,7 +1369,8 @@ function requestAbsorb(hostId, foodId) {
     pendingAbsorb = { hostId, foodId };
     const tags = [];
     if (food.level > host.level) tags.push('더 높은 레벨');
-    if (food.evolved) tags.push('전직 완료');
+    if (food.evolved2) tags.push('2차 각성');
+    else if (food.evolved) tags.push('1차 전직');
     if (food.prism) tags.push('🌈 프리즘');
     const tagText = tags.length ? ` <span style="color:#fde047;font-weight:900;">(${tags.join(' · ')})</span>` : '';
     document.getElementById('absorb-confirm-msg').innerHTML = `
@@ -1453,6 +1454,15 @@ function sellUnit(id) {
 }
 
 const EVOLVE_COST = 180;
+const EVOLVE2_COST = 450;
+const SECOND_EVOS = [
+  { id:'overlord', prefix:'패왕',   icon:'👑', hpM:1.45, atkM:1.68, cdM:0.86, color:'#f59e0b',
+    skill:'[2차 파괴 각성] 치명타 +30% & 매 공격마다 황금 충격파 광역 피해(35%)!' },
+  { id:'immortal', prefix:'불멸의', icon:'🛡️', hpM:2.10, atkM:1.32, cdM:0.92, color:'#38bdf8',
+    skill:'[2차 수호 각성] 전투 시작 거대 보호막(+80%) + 매 공격 시 최대 체력 6% 자가 회복!' },
+  { id:'mythic',   prefix:'신화',   icon:'🌠', hpM:1.55, atkM:1.52, cdM:0.78, color:'#c084fc',
+    skill:'[2차 초월 각성] 3회 공격마다 연쇄 번개(3명 타격) + 빛의 수호령 추가 소환!' }
+];
 const IMPRINT_REROLL_COST = 100;
 const IMPRINT_ADD_COST = 220;
 
@@ -1851,8 +1861,56 @@ function completeEvolution(unitId, evoId, mathBonus) {
   u.atk = Math.round(u.atk * ev.atkM * bonusM);
   u.cd = Math.max(0.32, +(u.cd * ev.cdM).toFixed(2));
   u.range = ev.range;
+  u.absorbFlashUntil = performance.now() + 1800;
   SFX.jackpot();
-  showToast(`👑 ${ev.icon} ${ev.name} 전직 성공!${mathBonus ? ' (수학 각성 스탯 +25%!)' : ''}`);
+  showToast(`👑 ${ev.icon} ${ev.name} 1차 전직 성공!${mathBonus ? ' (수학 각성 스탯 +25%!)' : ''}`);
+  renderAll();
+  scheduleCloudSave();
+}
+
+function openEvolve2Modal(id) {
+  const u = G.units.find(x => x.id === id);
+  if (!u || !u.evolved || u.evolved2 || u.level < 6) return;
+  if (G.gold < EVOLVE2_COST) { SFX.err(); showToast(`2차 전직 비용이 부족해요! (필요: ${EVOLVE2_COST}G)`); return; }
+  const box = document.getElementById('evolve-choices');
+  box.innerHTML = `<div style="font-size:12px;color:#fde047;font-weight:800;margin-bottom:10px;text-align:center;">
+    🔥 ${u.icon} ${u.name} Lv.${u.level} <b>2차 각성 전직</b> (비용 🪙${EVOLVE2_COST}G · 수학 정답 시 스탯 +25%!)
+  </div>`;
+  SECOND_EVOS.forEach(ev2 => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-card';
+    btn.style.borderColor = ev2.color;
+    btn.innerHTML = `<span style="font-size:36px;">${ev2.icon}</span>
+      <div style="flex:1;">
+        <div style="font-weight:900;font-size:15px;color:#fde047;">${ev2.prefix} ${u.name} <span style="font-size:11px;color:${ev2.color};">[2차 각성]</span></div>
+        <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">${ev2.skill}</div>
+      </div>`;
+    btn.onclick = () => {
+      if (G.gold < EVOLVE2_COST) { SFX.err(); showToast(`골드가 부족해요! (${EVOLVE2_COST}G)`); return; }
+      G.gold -= EVOLVE2_COST;
+      updateHUD();
+      closeModal('modal-evolve');
+      openMathQuiz('evolve2', { unitId: u.id, evo2Id: ev2.id });
+    };
+    box.appendChild(btn);
+  });
+  document.getElementById('modal-evolve').classList.remove('hidden');
+}
+
+function completeEvolution2(unitId, evo2Id, mathBonus) {
+  const u = G.units.find(x => x.id === unitId);
+  if (!u) return;
+  const ev2 = SECOND_EVOS.find(e => e.id === evo2Id);
+  if (!ev2) return;
+  const bonusM = mathBonus ? 1.25 : 1.0;
+  u.evolved2 = ev2.id;
+  u.name = `${ev2.prefix} ${u.name}`;
+  u.maxHp = Math.round(u.maxHp * ev2.hpM * bonusM);
+  u.atk = Math.round(u.atk * ev2.atkM * bonusM);
+  u.cd = Math.max(0.28, +(u.cd * ev2.cdM).toFixed(2));
+  u.absorbFlashUntil = performance.now() + 2400;
+  SFX.jackpot();
+  showToast(`🔥 ${ev2.icon} ${u.name} 2차 각성 전직 완료!${mathBonus ? ' (수학 초월 보너스 +25%!)' : ''}`);
   renderAll();
   scheduleCloudSave();
 }
@@ -1893,6 +1951,7 @@ function startWave() {
     const maxHp = Math.round((u.maxHp + gs.hp) * hpMult * roleHpB * titanHpB);
     let initShield = (u.role === 'back' && hasCore('back_shield')) ? Math.round(maxHp * 0.5) : (u.evolved === 'bastion' ? Math.round(maxHp * 0.65) : (u.evolved === 'paladin' || u.evolved === 'ice_drake' ? Math.round(maxHp * 0.42) : 0));
     if (u.imprints.includes('barrier')) initShield += Math.round(maxHp * 0.45);
+    if (u.evolved2 === 'immortal') initShield += Math.round(maxHp * 0.8);
     initShield += gs.shield;
     allies.push({
       ref: u, x: pos.x, y: pos.y,
@@ -1901,7 +1960,7 @@ function startWave() {
       range: u.range,
       cd: Math.max(0.24, u.cd * Math.max(0.45, cdMult - gs.spdB)),
       timer: Math.random() * 0.3,
-      crit: baseCrit + (u.evolved === 'sniper' ? 0.35 : 0) + (u.imprints.includes('crit_eye') ? 0.25 : 0) + gs.critB,
+      crit: baseCrit + (u.evolved === 'sniper' ? 0.35 : 0) + (u.evolved2 === 'overlord' ? 0.30 : 0) + (u.imprints.includes('crit_eye') ? 0.25 : 0) + gs.critB,
       haste: 1.0, hitCount: 0,
       chillSec: 0, flash: 0, swing: 0,
       walkT: Math.random() * 6
@@ -2151,6 +2210,14 @@ function battleLoop(now) {
           if ((a.ref.evolved === 'necro' || a.ref.evolved === 'dark_knight') && a.attackSeq % 4 === 1) spawnAllySummon(a, 'skeleton');
           else if ((a.ref.evolved === 'pyro' || a.ref.evolved === 'flame_lord') && a.attackSeq % 4 === 1) spawnAllySummon(a, 'firespirit');
           else if ((a.ref.evolved === 'templar' || a.ref.evolved === 'seraphim' || a.ref.evolved === 'titan_mech' || a.ref.evolved === 'astral' || a.ref.evolved === 'phantom') && a.attackSeq % 4 === 1) spawnAllySummon(a, 'lightwisp');
+          if (a.ref.evolved2 === 'mythic' && a.attackSeq % 3 === 1) {
+            spawnAllySummon(a, 'lightwisp');
+            const mTargets = enemies.filter(o => o.hp > 0).slice(0, 3);
+            mTargets.forEach(o => {
+              o.hp -= Math.round(a.atk * 0.75); o.flash = 0.14;
+              fx.push({ type:'lightning', x1:a.x, y1:a.y-8, x2:o.x, y2:o.y, color:'#c084fc', t:0.25 });
+            });
+          }
         }
         const hits = (a.ref.imprints.includes('double') && Math.random() < 0.3) ? 2 : 1;
         for (let h = 0; h < hits; h++) {
@@ -2379,6 +2446,18 @@ function applyAllyHit(ally, target, dmg, isCrit) {
       o.hp -= Math.round(finalDmg * 0.55); o.flash = 0.12;
       battle.slashes.push({ bolt:true, x1:target.x, y1:target.y, x2:o.x, y2:o.y, color:'#facc15', t:0.22, maxT:0.22 });
     });
+  }
+  if (ally.ref.evolved2 === 'overlord') {
+    fx.push({ type:'ring', x:target.x, y:target.y, r:68, color:'#fbbf24', t:0.28, maxT:0.28 });
+    enemies.forEach(o => {
+      if (o !== target && o.hp > 0 && Math.hypot(o.x - target.x, o.y - target.y) <= 68) {
+        o.hp -= Math.round(dmg * 0.35); o.flash = 0.1;
+      }
+    });
+  }
+  if (ally.ref.evolved2 === 'immortal') {
+    const ih = Math.max(8, Math.round(ally.maxHp * 0.06));
+    ally.hp = Math.min(ally.maxHp, ally.hp + ih);
   }
   if (imps.includes('poison') || ally.ref.evolved === 'venom_archer') {
     target.poisonSec = 3.5; target.poisonDps = Math.max(target.poisonDps || 0, ally.atk * 0.34);
@@ -2623,8 +2702,9 @@ function draw2DAlly(ctx, u, x, y, opts = {}) {
   const overdrive = Boolean(opts.overdrive);
   const lv = u.level || 1;
   const evo = u.evolved || null;
-  const tier = evo ? 4 : (lv >= 3 ? 3 : lv === 2 ? 2 : 1);
-  const scale = tier === 4 ? 1.2 : tier === 3 ? 1.14 : tier === 2 ? 1.07 : 1.0;
+  const evo2 = u.evolved2 || null;
+  const tier = evo2 ? 5 : (evo ? 4 : (lv >= 3 ? 3 : lv === 2 ? 2 : 1));
+  const scale = tier === 5 ? 1.28 : tier === 4 ? 1.2 : tier === 3 ? 1.14 : tier === 2 ? 1.07 : 1.0;
   const gInfo = getUnitGearStats(u);
 
   const bob = Math.sin(t * 4.5 + u.id) * 1.6;
@@ -2701,7 +2781,7 @@ function draw2DAlly(ctx, u, x, y, opts = {}) {
 
   // Orbiting starlight orbs for Lv.5+ or Prism or Evolved Lv.4+
   if (u.prism || lv >= 5 || (tier >= 4 && lv >= 4)) {
-    const orbCnt = (lv >= 6 || u.prism) ? 3 : 2;
+    const orbCnt = (tier >= 5) ? 4 : ((lv >= 6 || u.prism) ? 3 : 2);
     for (let o = 0; o < orbCnt; o++) {
       const ang = t * 2.8 + (o * Math.PI * 2) / orbCnt + u.id;
       const ox = Math.cos(ang) * 18;
@@ -2713,6 +2793,22 @@ function draw2DAlly(ctx, u, x, y, opts = {}) {
       ctx.fillStyle = auraCol;
       ctx.beginPath(); ctx.arc(ox, oy, 4.6, 0, Math.PI * 2); ctx.fill();
     }
+  }
+
+  // 2차 각성 전직(Tier 5) 전용 초월 왕관 & 이중 오라 링
+  if (tier >= 5) {
+    const cCol = evo2 === 'overlord' ? '#fbbf24' : (evo2 === 'immortal' ? '#38bdf8' : '#e879f9');
+    ctx.globalAlpha = 0.92;
+    ctx.strokeStyle = cCol;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(0, -1 + bob, 23 + auraPulse * 2, 0, Math.PI * 2); ctx.stroke();
+    // Floating mythic crown above head
+    const cy = -24 + bob - auraPulse * 1.8;
+    ctx.fillStyle = cCol;
+    ctx.beginPath();
+    ctx.moveTo(-6, cy + 4); ctx.lineTo(-7, cy - 2); ctx.lineTo(-2.5, cy + 1);
+    ctx.lineTo(0, cy - 4); ctx.lineTo(2.5, cy + 1); ctx.lineTo(7, cy - 2); ctx.lineTo(6, cy + 4);
+    ctx.closePath(); ctx.fill();
   }
 
   // Absorption-Growth (흡수성장) burst pillar & shockwave!
@@ -3704,7 +3800,8 @@ function openMathQuiz(mode, extra = {}) {
     up_cw: '🎯 성채 무기 강화 시험 (정답 시 무기 강화!)',
     nudge: `🎯 ${extra.col + 1}줄 한 칸 밀기 (정답 시 슬롯 이동!)`,
     overdrive: '⚡ 수학 각성! (정답 시 전군 공속 2배!)',
-    evolve: '👑 전직 각성 시험 (정답 시 스탯 +25%!)'
+    evolve: '👑 1차 전직 각성 시험 (정답 시 스탯 +25%!)',
+    evolve2: '🔥 2차 각성 전직 시험 (정답 시 초월 스탯 +25%!)'
   };
   document.getElementById('math-title').textContent = titles[mode] || '🧮 수학 문제';
   document.getElementById('math-tag').textContent = curProb.tag;
@@ -3762,6 +3859,8 @@ function submitMath(ans) {
         triggerOverdrive();
       } else if (mathContext.mode === 'evolve') {
         completeEvolution(mathContext.unitId, mathContext.evoId, true);
+      } else if (mathContext.mode === 'evolve2') {
+        completeEvolution2(mathContext.unitId, mathContext.evo2Id, true);
       }
     }, 550);
   } else {
@@ -3775,6 +3874,8 @@ function submitMath(ans) {
       closeModal('modal-math');
       if (mathContext.mode === 'evolve') {
         completeEvolution(mathContext.unitId, mathContext.evoId, false);
+      } else if (mathContext.mode === 'evolve2') {
+        completeEvolution2(mathContext.unitId, mathContext.evo2Id, false);
       } else if (mathContext.mode === 'nudge') {
         G.canNudge = false;
         showToast('한 칸 밀기 실패! 다음 스핀에서 다시 도전해 보세요.');
@@ -3789,6 +3890,8 @@ function submitMath(ans) {
 function closeMathModal() {
   if (mathContext && mathContext.mode === 'evolve') {
     completeEvolution(mathContext.unitId, mathContext.evoId, false);
+  } else if (mathContext && mathContext.mode === 'evolve2') {
+    completeEvolution2(mathContext.unitId, mathContext.evo2Id, false);
   }
   closeModal('modal-math');
 }
@@ -3933,7 +4036,7 @@ function renderRosterAndInspector() {
     const gearIcons = (gs.w ? gs.w.icon : '') + (gs.a ? gs.a.icon : '');
     card.innerHTML = `
       <div class="u-top">
-        <span class="u-name">${u.prism ? '🌈' : ''}${u.icon} ${u.name}${u.trainCnt ? '+' + u.trainCnt : ''}</span>
+        <span class="u-name">${u.evolved2 ? '🔥' : ''}${u.prism ? '🌈' : ''}${u.icon} ${u.name}${u.trainCnt ? '+' + u.trainCnt : ''}</span>
         <span class="u-pos ${u.role === 'front' ? 'pos-front' : 'pos-back'}">${u.role === 'front' ? '전열' : '후열'}</span>
       </div>
       <div class="u-stats">Lv.${u.level} · ⚔️${u.atk + gs.atk} · ❤️${u.maxHp + gs.hp}${gearIcons ? ' · ' + gearIcons : ''}</div>
@@ -3947,13 +4050,18 @@ function renderRosterAndInspector() {
     ins.innerHTML = '<span style="color:#94a3b8;font-weight:700;">전장의 캐릭터를 <b>드래그해 이동</b>하거나, 아래 유닛을 클릭해 <b>훈련 강화 · 각인 변경 · 전직</b>을 해보세요!</span>';
   } else {
     const canEvo = sel.level >= 3 && !sel.evolved;
+    const canEvo2 = sel.level >= 6 && Boolean(sel.evolved) && !sel.evolved2;
     const trainCost = getTrainCost(sel);
     const gs = getUnitGearStats(sel);
     const fam = FAMILIES[sel.famId];
     const evoObj = sel.evolved && fam ? fam.evos.find(e => e.id === sel.evolved) : null;
+    const evo2Obj = sel.evolved2 ? SECOND_EVOS.find(e => e.id === sel.evolved2) : null;
     const skillText = evoObj
-      ? `<b style="color:#fde047;">✨ 고유 기능 [${evoObj.faction} 진영]:</b> ${evoObj.skill}`
-      : `<b style="color:#7dd3fc;">📘 기본 특성:</b> ${sel.role === 'front' ? '전열 근접 방어형' : '후열 원거리 공격형'} · 기본 각인 [${fam.imprint.name}] · <b>Lv.3 도달 시 분기 전직 가능!</b>`;
+      ? `<b style="color:#fde047;">✨ 1차 기능 [${evoObj.faction} 진영]:</b> ${evoObj.skill}` +
+        (evo2Obj
+          ? `<br><b style="color:${evo2Obj.color};">🔥 2차 각성:</b> ${evo2Obj.skill}`
+          : ` <span style="color:#a5b4fc;">· Lv.6 도달 시 2차 각성 전직 가능!</span>`)
+      : `<b style="color:#7dd3fc;">📘 기본 특성:</b> ${sel.role === 'front' ? '전열 근접 방어형' : '후열 원거리 공격형'} · 기본 각인 [${fam.imprint.name}] · <b>Lv.3 1차 전직 · Lv.6 2차 전직 가능!</b>`;
     ins.innerHTML = `
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
         <b style="color:#fde047;">${sel.prism ? '🌈 ' : ''}${sel.icon} ${sel.name}${sel.trainCnt ? '+' + sel.trainCnt : ''} Lv.${sel.level}</b>
@@ -3968,7 +4076,8 @@ function renderRosterAndInspector() {
         <button class="btn btn-math" onclick="trainUnitGold(${sel.id})">💪 강화(${trainCost}G)</button>
         <button class="btn btn-amber" onclick="openImprintForge(${sel.id})">🎲 각인변경(${IMPRINT_REROLL_COST}G)</button>
         <button class="btn btn-amber" style="background:linear-gradient(135deg,#ea580c,#d97706);color:#fff;" onclick="startAbsorbMode(${sel.id})">🧬 흡수성장</button>
-        ${canEvo ? `<button class="btn btn-overdrive" onclick="openEvolveModal(${sel.id})">👑 전직(${EVOLVE_COST}G)</button>` : ''}
+        ${canEvo ? `<button class="btn btn-overdrive" onclick="openEvolveModal(${sel.id})">👑 1차 전직(${EVOLVE_COST}G)</button>` : ''}
+        ${canEvo2 ? `<button class="btn btn-overdrive" style="background:linear-gradient(135deg,#f59e0b,#db2777);" onclick="openEvolve2Modal(${sel.id})">🔥 2차 전직(${EVOLVE2_COST}G)</button>` : ''}
         <button class="btn btn-rose" onclick="sellUnit(${sel.id})">🪙 판매(+${20*sel.level}G)</button>
       </div>`;
   }
