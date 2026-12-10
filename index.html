@@ -2212,10 +2212,10 @@ function battleLoop(now) {
           else if ((a.ref.evolved === 'templar' || a.ref.evolved === 'seraphim' || a.ref.evolved === 'titan_mech' || a.ref.evolved === 'astral' || a.ref.evolved === 'phantom') && a.attackSeq % 4 === 1) spawnAllySummon(a, 'lightwisp');
           if (a.ref.evolved2 === 'mythic' && a.attackSeq % 3 === 1) {
             spawnAllySummon(a, 'lightwisp');
-            const mTargets = enemies.filter(o => o.hp > 0).slice(0, 3);
+            const mTargets = battle.enemies.filter(o => o.hp > 0).slice(0, 3);
             mTargets.forEach(o => {
               o.hp -= Math.round(a.atk * 0.75); o.flash = 0.14;
-              fx.push({ type:'lightning', x1:a.x, y1:a.y-8, x2:o.x, y2:o.y, color:'#c084fc', t:0.25 });
+              battle.slashes.push({ bolt:true, x1:a.x, y1:a.y-8, x2:o.x, y2:o.y, color:'#c084fc', t:0.25, maxT:0.25 });
             });
           }
         }
@@ -2448,10 +2448,10 @@ function applyAllyHit(ally, target, dmg, isCrit) {
     });
   }
   if (ally.ref.evolved2 === 'overlord') {
-    fx.push({ type:'ring', x:target.x, y:target.y, r:68, color:'#fbbf24', t:0.28, maxT:0.28 });
-    enemies.forEach(o => {
+    battle.slashes.push({ ring:true, x:target.x, y:target.y, maxR:68, color:'#fbbf24', t:0.28, maxT:0.28 });
+    battle.enemies.forEach(o => {
       if (o !== target && o.hp > 0 && Math.hypot(o.x - target.x, o.y - target.y) <= 68) {
-        o.hp -= Math.round(dmg * 0.35); o.flash = 0.1;
+        o.hp -= Math.round(finalDmg * 0.35); o.flash = 0.1;
       }
     });
   }
