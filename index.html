@@ -240,6 +240,9 @@
   .imp-badge:hover { transform: scale(1.06); }
   .imp-badge.tier-rare { border-color: rgba(56,189,248,0.65); color: #7dd3fc; background: rgba(14,116,144,0.28); }
   .imp-badge.tier-legend { border-color: rgba(250,204,21,0.85); color: #fde047; background: rgba(161,98,7,0.34); box-shadow: 0 0 6px rgba(250,204,21,0.28); }
+  .core-chip { cursor: help; transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s; }
+  .core-chip:hover { transform: translateY(-1px); border-color: #fde047 !important; box-shadow: 0 0 8px rgba(250,204,21,0.35); }
+  .core-lv { display: inline-block; margin-left: 4px; padding: 1px 5px; border-radius: 6px; background: rgba(250,204,21,0.22); color: #fde047; font-size: 9px; font-weight: 900; }
   #imp-tooltip {
     position: fixed; z-index: 95; pointer-events: none; max-width: 240px;
     background: rgba(15,23,42,0.96); border: 2px solid #c084fc; border-radius: 12px;
@@ -1088,6 +1091,26 @@ function initGame() {
 }
 
 function hasCore(id) { return G.cores.includes(id); }
+function getCoreLevel(id) { return G ? G.cores.filter(x => x === id).length : 0; }
+function getCoreObj(id) {
+  return CORES.find(x => x.id === id) || ENDLESS_CORES.find(x => x.id === id) || { id, icon:'⚡', name:id, desc:'특수 코어 효과' };
+}
+function getCoreEffectSummary(id, lv) {
+  const n = Math.max(1, lv || 1);
+  switch (id) {
+    case 'prism_luck':   return `슬롯에 🌈 프리즘 심볼 등장 확률 대폭 상승! (현재 약 ${Math.min(45, Math.round((0.055 + 0.105 * n) * 100))}%)`;
+    case 'jackpot_gold': return `슬롯 라인 매칭 시마다 보너스 +${45 * n}G 획득!`;
+    case 'absorb_boost': return `캐릭터 흡수성장 시 상승하는 공격력·체력 ×${(1 + 0.6 * n).toFixed(1)}배!`;
+    case 'atk_speed':    return `모든 아군 유닛 공격 속도 +${Math.min(60, 25 * n)}% 영구 증가!`;
+    case 'back_shield':  return `전투 시작 시 후열 유닛에게 체력 ${50 * n}% 보호막 부여!`;
+    case 'math_genius':  return `수학 정답 시 코인 보너스 +${40 * n}G & 콤보 +${1 + n} 충전!`;
+    case 'warrior_bias': return `슬롯 전사·기병 등장 확률 상승 & 전열 체력 +${25 * n}%!`;
+    case 'mage_bias':    return `슬롯 마법사·궁수 등장 확률 상승 & 원거리 공격 +${25 * n}%!`;
+    case 'inf_atk':      return `모든 아군 유닛 공격력 영구 증폭! (현재 ×${G ? G.endlessAtkMult : +(Math.pow(1.2, n)).toFixed(2)})`;
+    case 'inf_hp':       return `모든 아군 유닛 최대 체력 영구 증폭! (현재 ×${G ? G.endlessHpMult : +(Math.pow(1.25, n)).toFixed(2)})`;
+    default:             return getCoreObj(id).desc;
+  }
+}
 
 function addUnit(famId, isPrism = false) {
   const f = FAMILIES[famId];
@@ -1102,7 +1125,7 @@ function addUnit(famId, isPrism = false) {
     const sameFam = G.units.filter(u => u.famId === famId).sort((a, b) => b.level - a.level);
     let host = (sel && sel.famId === famId) ? sel : (sameFam[0] || sel || G.units.slice().sort((a, b) => b.level - a.level)[0]);
     if (host) {
-      const mult = hasCore('absorb_boost') ? 1.6 : 1.0;
+      const mult = 1 + 0.6 * getCoreLevel('absorb_boost');
       host.level += 1;
       host.maxHp += Math.round(newHp * 0.45 * mult);
       host.atk += Math.round(newAtk * 0.48 * mult);
@@ -1158,7 +1181,7 @@ function getActiveSynergies() {
 4. 3x3 SLOT MACHINE, PAYLINES, MATH NUDGE & CORES
 ========================================================================= */
 function rollSymbol() {
-  const prismProb = hasCore('prism_luck') ? 0.16 : 0.055;
+  const prismProb = Math.min(0.45, 0.055 + 0.105 * getCoreLevel('prism_luck'));
   const prism = Math.random() < prismProb;
   const unlocked = getUnlockedFamilyKeys();
   let pool = unlocked.slice();
@@ -1222,7 +1245,7 @@ function evaluateSlots(fromNudge) {
     let msgParts = [];
     wins.forEach(w => {
       const u = addUnit(w.sym, w.prism);
-      const bonusG = (hasCore('jackpot_gold') ? 45 : 0) + (wins.length >= 2 ? 40 : 0);
+      const bonusG = (45 * getCoreLevel('jackpot_gold')) + (wins.length >= 2 ? 40 : 0);
       if (bonusG > 0) G.gold += bonusG;
       if (u) {
         if (u._autoAbsorbed) msgParts.push(`🧬${u.icon}${u.name} Lv.${u.level} 자동 흡수성장!`);
@@ -1295,31 +1318,49 @@ function applyNudge(col) {
 
 function openCoreModal() {
   const unowned = CORES.filter(c => !G.cores.includes(c.id));
-  let picks = shuffle(unowned).slice(0, 3);
-  if (picks.length < 3) {
-    const extras = ENDLESS_CORES.slice(0, 3 - picks.length);
-    picks = picks.concat(extras);
+  const upgradeable = CORES.filter(c => G.cores.includes(c.id) && getCoreLevel(c.id) < 5);
+  let picks = [];
+  if (unowned.length >= 2) {
+    picks = shuffle(unowned).slice(0, 2);
+    const thirdPool = upgradeable.length ? upgradeable : unowned.filter(c => !picks.includes(c));
+    if (thirdPool.length) picks.push(pick(thirdPool));
+  } else {
+    picks = unowned.slice();
+    const restPool = shuffle([...upgradeable, ...ENDLESS_CORES]);
+    for (const c of restPool) {
+      if (picks.length >= 3) break;
+      if (!picks.some(p => p.id === c.id)) picks.push(c);
+    }
   }
   const box = document.getElementById('core-choices');
   box.innerHTML = '';
   picks.forEach(c => {
+    const curLv = getCoreLevel(c.id);
+    const isUp = curLv > 0 && c.id !== 'inf_aid';
+    const lvBadge = c.id === 'inf_aid' ? '' : (isUp
+      ? ` <span style="font-size:11px;color:#34d399;font-weight:900;">[Lv.${curLv} → Lv.${curLv + 1}]</span>`
+      : ` <span style="font-size:11px;color:#7dd3fc;font-weight:900;">[NEW Lv.1]</span>`);
+    const previewDesc = c.id === 'inf_aid' ? c.desc : getCoreEffectSummary(c.id, curLv + 1);
     const btn = document.createElement('button');
     btn.className = 'choice-card';
-    btn.innerHTML = `<span style="font-size:32px;">${c.icon}</span><div><div style="font-weight:900;font-size:14px;color:#fde047;">${c.name}</div><div style="font-size:12px;color:#cbd5e1;margin-top:2px;">${c.desc}</div></div>`;
+    btn.innerHTML = `<span style="font-size:32px;">${c.icon}</span><div><div style="font-weight:900;font-size:14px;color:#fde047;">${c.name}${lvBadge}</div><div style="font-size:12px;color:#cbd5e1;margin-top:2px;">${previewDesc}</div></div>`;
     btn.onclick = () => {
       if (c.id === 'inf_atk') {
+        G.cores.push('inf_atk');
         G.endlessAtkMult = +(G.endlessAtkMult * 1.2).toFixed(2);
-        showToast(`🔥 전군 공격력 영구 +20%! (현재 ×${G.endlessAtkMult})`);
+        showToast(`🔥 무한 공격력 증폭 Lv.${getCoreLevel('inf_atk')}! (현재 ×${G.endlessAtkMult})`);
       } else if (c.id === 'inf_hp') {
+        G.cores.push('inf_hp');
         G.endlessHpMult = +(G.endlessHpMult * 1.25).toFixed(2);
-        showToast(`🛡️ 전군 최대 체력 영구 +25%! (현재 ×${G.endlessHpMult})`);
+        showToast(`🛡️ 무한 체력 증폭 Lv.${getCoreLevel('inf_hp')}! (현재 ×${G.endlessHpMult})`);
       } else if (c.id === 'inf_aid') {
         G.gold += 250;
         G.hp = Math.min(G.maxHp, G.hp + 3);
         showToast('💖 보너스 +250G & 성채 체력 +3 회복!');
       } else {
         G.cores.push(c.id);
-        showToast(`⚡ [${c.name}] 코어를 장착했어요!`);
+        const nl = getCoreLevel(c.id);
+        showToast(nl > 1 ? `⚡ [${c.name}] Lv.${nl} 강화 완료!` : `⚡ [${c.name}] Lv.1 장착 완료!`);
       }
       SFX.jackpot();
       closeModal('modal-core');
@@ -1406,7 +1447,7 @@ function performAbsorb(hostId, foodId) {
   const food = G.units.find(u => u.id === foodId);
   if (!host || !food) return;
 
-  const mult = hasCore('absorb_boost') ? 1.6 : 1.0;
+  const mult = 1 + 0.6 * getCoreLevel('absorb_boost');
   host.level += food.level;
   host.maxHp += Math.round(food.maxHp * 0.45 * mult);
   host.atk += Math.round(food.atk * 0.48 * mult);
@@ -1937,19 +1978,19 @@ function startWave() {
   const syns = getActiveSynergies();
   const atkMult = (1 + syns.reduce((a,s)=>a+(s.atkB||0), 0)) * (G.endlessAtkMult || 1);
   const hpMult = (1 + syns.reduce((a,s)=>a+(s.hpB||0), 0)) * (G.endlessHpMult || 1);
-  const cdMult = 1 - syns.reduce((a,s)=>a+(s.cdB||0), 0) - (hasCore('atk_speed') ? 0.25 : 0);
+  const cdMult = Math.max(0.35, 1 - syns.reduce((a,s)=>a+(s.cdB||0), 0) - Math.min(0.6, 0.25 * getCoreLevel('atk_speed')));
   const baseCrit = 0.08 + syns.reduce((a,s)=>a+(s.critB||0), 0);
 
   // Spawn Allies at their custom dragged (or default) positions
   const allies = [];
   G.units.forEach(u => {
     const pos = getUnitCanvasPos(u, W, H);
-    const roleHpB = (u.role === 'front' && hasCore('warrior_bias')) ? 1.25 : 1;
-    const roleAtkB = (u.role === 'back' && hasCore('mage_bias')) ? 1.25 : 1;
+    const roleHpB = (u.role === 'front') ? (1 + 0.25 * getCoreLevel('warrior_bias')) : 1;
+    const roleAtkB = (u.role === 'back') ? (1 + 0.25 * getCoreLevel('mage_bias')) : 1;
     const gs = getUnitGearStats(u);
     const titanHpB = u.imprints.includes('titan_heart') ? 1.4 : 1;
     const maxHp = Math.round((u.maxHp + gs.hp) * hpMult * roleHpB * titanHpB);
-    let initShield = (u.role === 'back' && hasCore('back_shield')) ? Math.round(maxHp * 0.5) : (u.evolved === 'bastion' ? Math.round(maxHp * 0.65) : (u.evolved === 'paladin' || u.evolved === 'ice_drake' ? Math.round(maxHp * 0.42) : 0));
+    let initShield = (u.role === 'back' && hasCore('back_shield')) ? Math.round(maxHp * 0.5 * getCoreLevel('back_shield')) : (u.evolved === 'bastion' ? Math.round(maxHp * 0.65) : (u.evolved === 'paladin' || u.evolved === 'ice_drake' ? Math.round(maxHp * 0.42) : 0));
     if (u.imprints.includes('barrier')) initShield += Math.round(maxHp * 0.45);
     if (u.evolved2 === 'immortal') initShield += Math.round(maxHp * 0.8);
     initShield += gs.shield;
@@ -3834,7 +3875,7 @@ function submitMath(ans) {
 
   if (correct) {
     SFX.ok();
-    G.combo += hasCore('math_genius') ? 2 : 1;
+    G.combo += 1 + getCoreLevel('math_genius');
     G.totalSolved++;
     fb.className = 'fb fb-ok';
     fb.textContent = '🎉 정답이에요! 수학의 힘으로 운명을 바꿨어요!';
@@ -3843,7 +3884,7 @@ function submitMath(ans) {
     setTimeout(() => {
       closeModal('modal-math');
       if (mathContext.mode === 'mine') {
-        const gain = 60 + Math.min(60, G.combo * 8) + (hasCore('math_genius') ? 40 : 0);
+        const gain = 60 + Math.min(60, G.combo * 8) + (40 * getCoreLevel('math_genius'));
         G.gold += gain;
         showToast(`🪙 수학 채굴 성공! +${gain}G (🔥${G.combo}콤보)`);
         renderAll();
@@ -3991,13 +4032,30 @@ function hideImpTip() {
   if (tip) tip.classList.add('hidden');
 }
 
+function showCoreTip(ev, coreId) {
+  const tip = document.getElementById('imp-tooltip');
+  if (!tip) return;
+  const key = 'core:' + coreId;
+  if (activeImpTipId !== key) {
+    activeImpTipId = key;
+    const c = getCoreObj(coreId);
+    const lv = getCoreLevel(coreId);
+    tip.style.borderColor = '#fbbf24';
+    tip.innerHTML = `<div style="font-weight:900;color:#fde047;margin-bottom:3px;">${c.icon} ${c.name} <span style="font-size:10px;color:#34d399;">[Lv.${lv}]</span></div><div style="color:#e2e8f0;">${getCoreEffectSummary(coreId, lv)}</div>`;
+    tip.classList.remove('hidden');
+  }
+  moveImpTip(ev);
+}
+
 function initImprintTooltipDelegation() {
   if (document.body.dataset.impTipBound) return;
   document.body.dataset.impTipBound = '1';
   document.addEventListener('pointermove', (ev) => {
     const badge = ev.target && ev.target.closest ? ev.target.closest('.imp-badge[data-imp]') : null;
-    if (badge) { showImpTip(ev, badge.getAttribute('data-imp')); }
-    else if (activeImpTipId !== null) { hideImpTip(); }
+    if (badge) { showImpTip(ev, badge.getAttribute('data-imp')); return; }
+    const coreEl = ev.target && ev.target.closest ? ev.target.closest('.core-chip[data-core]') : null;
+    if (coreEl) { showCoreTip(ev, coreEl.getAttribute('data-core')); return; }
+    if (activeImpTipId !== null) { hideImpTip(); }
   }, { passive: true });
   document.addEventListener('pointerdown', hideImpTip, { passive: true });
   window.addEventListener('blur', hideImpTip);
@@ -4094,9 +4152,12 @@ function renderCoresAndSynergies() {
   if (!G.cores.length) {
     cBox.innerHTML = '<span class="chip">아직 코어 없음 (4스핀마다 선택)</span>';
   } else {
-    cBox.innerHTML = G.cores.map(id => {
-      const c = CORES.find(x => x.id === id);
-      return `<span class="chip core-chip" title="${c.desc}">${c.icon} ${c.name}</span>`;
+    const counts = {};
+    G.cores.forEach(id => { counts[id] = (counts[id] || 0) + 1; });
+    cBox.innerHTML = Object.keys(counts).map(id => {
+      const c = getCoreObj(id);
+      const lv = counts[id];
+      return `<span class="chip core-chip" data-core="${id}">${c.icon} ${c.name}<span class="core-lv">Lv.${lv}</span></span>`;
     }).join('');
   }
   const sBox = document.getElementById('synergy-list');
