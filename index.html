@@ -226,10 +226,15 @@
   }
 
   .inspector-bar {
-    background: rgba(15,23,42,0.75); border: 1.5px solid var(--border);
+    background: rgba(15,23,42,0.78); border: 1.5px solid var(--border);
     border-radius: 14px; padding: 9px 11px;
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    display: flex; flex-direction: column; gap: 7px;
     font-size: 12px;
+  }
+  .inspector-bar .btn { width: auto !important; padding: 7px 11px; font-size: 12px; }
+  .unit-skill-box {
+    background: rgba(30,41,59,0.72); border-left: 3px solid #fbbf24;
+    border-radius: 8px; padding: 6px 9px; font-size: 11px; color: #e2e8f0; line-height: 1.45;
   }
 
   /* Modals */
@@ -371,6 +376,9 @@
 
       <div id="slot-log" style="font-size:11px;font-weight:800;color:#fde047;text-align:center;min-height:18px;">
         레버를 당겨 가로·세로·대각선(8줄)을 맞춰 유닛을 소환하세요!
+      </div>
+      <div id="slot-unlock-bar" style="font-size:10px;font-weight:800;color:#7dd3fc;text-align:center;background:rgba(15,23,42,0.72);border:1px solid #334155;border-radius:10px;padding:5px 8px;">
+        🔓 슬롯 캐릭터 6/10종 해금 · 다음 해금: Wave 6 🐉 용기사
       </div>
 
       <div style="display:flex;flex-direction:column;gap:7px;">
@@ -515,7 +523,7 @@
     <div class="modal-body" style="font-size:12px;line-height:1.75;color:#cbd5e1;">
       <p style="margin-top:0;"><b>1. 3×3 슬롯 소환 & 프리즘 잭팟</b><br>코인으로 레버를 당겨 가로·세로·대각선 총 8줄 중 하나라도 맞추면 해당 계열 유닛이 소환됩니다. 🌈 프리즘 심볼이 포함되면 능력치 1.6배의 <b>프리즘 유닛</b>이 등장해요!</p>
       <p><b>2. 🧮 수학 넛지 (운을 실력으로!)</b><br>스핀 후 아깝게 한 칸이 빗나갔다면 <b>1~3열 넛지</b> 버튼을 눌러 수학 문제를 맞혀 보세요. 해당 열의 릴을 한 칸 밀어 <b>강제로 잭팟을 완성</b>할 수 있습니다!</p>
-      <p><b>3. 🧬 유닛 흡수 & 분기형 전직</b><br>유닛을 눌러 다른 유닛을 <b>흡수</b>하면 레벨이 오르고 제물의 <b>고유 각인(관통·연타·흡혈·빙결 등)</b>을 계승합니다. <b>Lv.3</b>에 도달하면 2갈래 상위 클래스(팔라딘/베일, 네크로 로드 등)로 전직할 수 있어요!</p>
+      <p><b>3. 🧬 유닛 흡수 & 분기형 전직</b><br>유닛을 눌러 다른 유닛을 <b>흡수</b>하면 레벨이 오르고 제물의 <b>고유 각인(관통·연타·흡혈·빙결 등)</b>을 계승합니다. <b>Lv.3</b>에 도달하면 <b>3갈래 상위 클래스(총 30종!)</b>로 자유롭게 전직할 수 있어요!</p>
       <p style="margin-bottom:0;"><b>4. 🌍 5개 챕터 바이옴 · 5종 고유 보스 · 무한 스테이지</b><br>10웨이브마다 배경과 몬스터가 완전히 달라지며, <b>비홀더(W10) → 화염 드래곤(W20) → 빙결 타이탄(W30) → 해골 대마왕 리치(W40) → 크라켄 황제(W50)</b>까지 크기와 패턴이 모두 다른 보스가 등장합니다. 50웨이브 이후에도 <b>★2, ★3 각성 무한 모드</b>로 끝없이 도전할 수 있어요!</p>
     </div>
   </div>
@@ -599,40 +607,77 @@ const FAMILIES = {
               imprint:{ id:'thorns', name:'가시갑옷', desc:'피격 시 반사 피해' },
               evos:[
                 { id:'paladin', name:'팔라딘', icon:'🛡️', faction:'성전', hpM:1.8, atkM:1.25, cdM:1.0, range:45, skill:'아군 전체 보호막 + 탱킹' },
-                { id:'veil',    name:'베일',   icon:'🩸', faction:'혈맹', hpM:1.4, atkM:1.65, cdM:0.88, range:48, skill:'강력한 흡혈(35%) 광전사' }
+                { id:'veil',    name:'베일',   icon:'🩸', faction:'혈맹', hpM:1.4, atkM:1.65, cdM:0.88, range:48, skill:'강력한 흡혈(35%) 광전사' },
+                { id:'bastion', name:'철벽 수호자', icon:'🏰', faction:'서리', hpM:2.35, atkM:1.15, cdM:1.0, range:46, skill:'압도적 체력 + 거대 보호막(65%) + 반사 충격파!' }
               ]},
   archer:   { id:'archer',   name:'궁수',   icon:'🏹', role:'back',  hp:85,  atk:22, range:220, cd:0.85, color:'#34d399',
               imprint:{ id:'pierce', name:'관통화살', desc:'적 2명 관통 피해' },
               evos:[
                 { id:'sniper',  name:'명사수',   icon:'🎯', faction:'저격', hpM:1.2, atkM:1.9, cdM:0.92, range:260, skill:'초장거리 치명타 2.2배' },
-                { id:'storm',   name:'폭풍궁수', icon:'🌪️', faction:'질풍', hpM:1.3, atkM:1.35, cdM:0.62, range:230, skill:'초고속 연사 + 다중 타격' }
+                { id:'storm',   name:'폭풍궁수', icon:'🌪️', faction:'질풍', hpM:1.3, atkM:1.35, cdM:0.62, range:230, skill:'초고속 연사 + 다중 타격' },
+                { id:'venom_archer', name:'맹독 사냥꾼', icon:'☠️', faction:'망령', hpM:1.25, atkM:1.65, cdM:0.8, range:240, skill:'강력한 맹독 화살(지속 독 피해) + 독안개 광역!' }
               ]},
   spearman: { id:'spearman', name:'창병',   icon:'🔱', role:'front', hp:125, atk:21, range:62, cd:0.95, color:'#38bdf8',
               imprint:{ id:'frost',  name:'서리창', desc:'적 이동·공속 둔화' },
               evos:[
                 { id:'thunder', name:'뇌창기사', icon:'⚡', faction:'천둥', hpM:1.5, atkM:1.6, cdM:0.85, range:72, skill:'연쇄 번개 광역 피해' },
-                { id:'glacial', name:'빙결창병', icon:'❄️', faction:'서리', hpM:1.7, atkM:1.35, cdM:0.95, range:70, skill:'광역 빙결 제어' }
+                { id:'glacial', name:'빙결창병', icon:'❄️', faction:'서리', hpM:1.7, atkM:1.35, cdM:0.95, range:70, skill:'광역 빙결 제어' },
+                { id:'flame_spear', name:'화염 용창사', icon:'🔥', faction:'화염', hpM:1.55, atkM:1.78, cdM:0.86, range:76, skill:'불타는 관통 화염창 + 주변 화염 폭발!' }
               ]},
   mage:     { id:'mage',     name:'마법사', icon:'🔮', role:'back',  hp:80,  atk:26, range:210, cd:1.15, color:'#c084fc',
               imprint:{ id:'blast',  name:'마력폭발', desc:'주변 광역 스플래시' },
               evos:[
-                { id:'necro',   name:'네크로 로드', icon:'💀', faction:'망령', hpM:1.4, atkM:1.65, cdM:0.95, range:220, skill:'저주 폭발 + 처치 시 회복' },
-                { id:'pyro',    name:'화염 대마도사', icon:'🔥', faction:'화염', hpM:1.25, atkM:1.95, cdM:1.0, range:230, skill:'거대 화염구 광역 폭격' }
+                { id:'necro',   name:'네크로 로드', icon:'💀', faction:'망령', hpM:1.4, atkM:1.65, cdM:0.95, range:220, skill:'3회 공격마다 해골 소환수 소환 + 저주 폭발!' },
+                { id:'pyro',    name:'화염 대마도사', icon:'🔥', faction:'화염', hpM:1.25, atkM:1.95, cdM:1.0, range:230, skill:'거대 화염구 폭격 + 5회 공격마다 불정령 소환!' },
+                { id:'frost_archmage', name:'빙하 대현자', icon:'❄️', faction:'서리', hpM:1.35, atkM:1.7, cdM:0.92, range:235, skill:'광역 빙하 폭풍으로 주변 적 대폭 둔화 + 얼음 폭격!' }
               ]},
   cavalry:  { id:'cavalry',  name:'기병',   icon:'🐎', role:'front', hp:135, atk:24, range:50, cd:0.9, color:'#fb923c',
               imprint:{ id:'overdrive', name:'처치가속', desc:'적 처치 시 공속 증가' },
               evos:[
-                { id:'templar', name:'성기사단장', icon:'👑', faction:'성전', hpM:1.75, atkM:1.5, cdM:0.85, range:55, skill:'전열 아군 공격력 오라' },
-                { id:'lancer',  name:'돌격대장',   icon:'☄️', faction:'질풍', hpM:1.45, atkM:1.85, cdM:0.78, range:60, skill:'강력한 돌격 치명타' }
+                { id:'templar', name:'성기사단장', icon:'👑', faction:'성전', hpM:1.75, atkM:1.5, cdM:0.85, range:55, skill:'전열 공격력 오라 + 6회 공격마다 빛의 수호령 소환!' },
+                { id:'lancer',  name:'돌격대장',   icon:'☄️', faction:'질풍', hpM:1.45, atkM:1.85, cdM:0.78, range:60, skill:'강력한 돌격 치명타' },
+                { id:'dark_knight', name:'암흑 기사', icon:'🌑', faction:'혈맹', hpM:1.65, atkM:1.72, cdM:0.84, range:58, skill:'강력한 흡혈 돌격 + 4회 공격마다 해골 소환수 소환!' }
               ]},
   duelist:  { id:'duelist',  name:'결투가', icon:'🗡️', role:'front', hp:110, atk:20, range:46, cd:0.65, color:'#fb7185',
               imprint:{ id:'double', name:'이연격', desc:'30% 확률로 2회 공격' },
               evos:[
                 { id:'assassin',name:'그림자 암살자', icon:'🥷', faction:'혈맹', hpM:1.25, atkM:1.8, cdM:0.68, range:50, skill:'치명타 + 흡혈 암살' },
-                { id:'sword',   name:'별빛 검성',     icon:'🌟', faction:'천둥', hpM:1.4, atkM:1.65, cdM:0.58, range:58, skill:'초고속 검기 난무' }
+                { id:'sword',   name:'별빛 검성',     icon:'🌟', faction:'천둥', hpM:1.4, atkM:1.65, cdM:0.58, range:58, skill:'초고속 검기 난무' },
+                { id:'phantom', name:'환영 무사',     icon:'🌀', faction:'질풍', hpM:1.3, atkM:1.55, cdM:0.54, range:54, skill:'초고속 연타 + 4회 공격마다 빛의 환영 분신 소환!' }
+              ]},
+  dragonknight:{ id:'dragonknight', name:'용기사', icon:'🐉', role:'front', unlockWave:6, hp:210, atk:30, range:56, cd:0.92, color:'#ef4444',
+              imprint:{ id:'blast', name:'마력폭발', desc:'주변 광역 스플래시' },
+              evos:[
+                { id:'flame_lord', name:'화염 용제', icon:'🔥', faction:'화염', hpM:1.75, atkM:1.8, cdM:0.88, range:65, skill:'화염 폭발 + 4회 공격마다 아기 드래곤 소환!' },
+                { id:'storm_drake', name:'번개 용군주', icon:'⚡', faction:'천둥', hpM:1.95, atkM:1.6, cdM:0.85, range:72, skill:'연쇄 번개 브레스 + 최강 전열 탱킹!' },
+                { id:'ice_drake',   name:'빙룡 황제',   icon:'❄️', faction:'서리', hpM:2.1, atkM:1.65, cdM:0.88, range:74, skill:'절대영도 얼음 브레스(광역 둔화) + 거대 보호막!' }
+              ]},
+  mecha:    { id:'mecha', name:'메카 거너', icon:'🤖', role:'back', unlockWave:11, hp:135, atk:35, range:245, cd:0.72, color:'#06b6d4',
+              imprint:{ id:'double', name:'이연격', desc:'30% 확률로 2회 공격' },
+              evos:[
+                { id:'cyber_laser', name:'사이버 레이저포', icon:'🚀', faction:'저격', hpM:1.35, atkM:1.9, cdM:0.74, range:270, skill:'초고속 관통 플라즈마 레이저 난사!' },
+                { id:'titan_mech',  name:'타이탄 메카',   icon:'🦾', faction:'성전', hpM:1.75, atkM:1.65, cdM:0.82, range:235, skill:'4회 공격마다 미니 전투 드론 소환 + 미사일 폭격!' },
+                { id:'nuke_mech',   name:'핵미사일 포병', icon:'💣', faction:'화염', hpM:1.4, atkM:2.15, cdM:1.02, range:260, skill:'초대형 광역 핵미사일 폭격(넓은 폭발 + 진동)!' }
+              ]},
+  angel:    { id:'angel', name:'천사 힐러', icon:'😇', role:'back', unlockWave:16, hp:155, atk:28, range:230, cd:0.92, color:'#fef08a',
+              imprint:{ id:'holy_nova', name:'성광치유', desc:'4회 공격마다 아군 전체 치유' },
+              evos:[
+                { id:'seraphim', name:'대천사 세라핌', icon:'👼', faction:'성전', hpM:1.65, atkM:1.55, cdM:0.82, range:240, skill:'아군 전체 지속 치유 + 5회 공격마다 빛의 수호령 소환!' },
+                { id:'valkyrie', name:'태양 발키리',   icon:'☀️', faction:'화염', hpM:1.5, atkM:1.95, cdM:0.85, range:245, skill:'태양광 광역 폭격 + 아군 보호막 생성!' },
+                { id:'archangel', name:'심판의 천사',  icon:'⚡', faction:'천둥', hpM:1.55, atkM:1.85, cdM:0.82, range:245, skill:'천벌 연쇄 번개(3명 타격) + 아군 전체 회복!' }
+              ]},
+  cosmic:   { id:'cosmic', name:'성좌 마신', icon:'🌌', role:'back', unlockWave:21, hp:175, atk:45, range:255, cd:0.96, color:'#a855f7',
+              imprint:{ id:'chain_bolt', name:'연쇄번개', desc:'주변 적 최대 3명 연쇄 번개' },
+              evos:[
+                { id:'chronos', name:'시간의 지배자', icon:'⏳', faction:'서리', hpM:1.55, atkM:1.85, cdM:0.84, range:265, skill:'광역 시간 둔화 충격파 + 은하수 번개!' },
+                { id:'astral',  name:'은하 대현자',   icon:'🌠', faction:'망령', hpM:1.45, atkM:2.1, cdM:0.88, range:270, skill:'3회 공격마다 성좌 분신 소환 + 운석 폭격!' },
+                { id:'blackhole', name:'블랙홀 군주', icon:'🕳️', faction:'혈맹', hpM:1.6, atkM:2.25, cdM:0.92, range:265, skill:'블랙홀 중력 폭발(광역+흡혈) + 보스 특화 초고화력!' }
               ]}
 };
 const FAMILY_KEYS = Object.keys(FAMILIES);
+function getUnlockedFamilyKeys(wave = (G ? G.wave : 1)) {
+  return FAMILY_KEYS.filter(k => (FAMILIES[k].unlockWave || 1) <= wave);
+}
 
 const IMPRINTS = {
   // 일반 (Common - 6종)
@@ -985,7 +1030,7 @@ function initGame() {
     combo: 0, totalSolved: 0,
     spinsUntilCore: 4,
     cores: [],
-    reels: Array.from({length:9}, () => ({ sym: pick(FAMILY_KEYS), prism: false })),
+    reels: Array.from({length:9}, () => ({ sym: pick(getUnlockedFamilyKeys(1)), prism: false })),
     spinning: false,
     canNudge: false,
     nudgedThisSpin: false,
@@ -1059,7 +1104,10 @@ function getActiveSynergies() {
 function rollSymbol() {
   const prismProb = hasCore('prism_luck') ? 0.16 : 0.055;
   const prism = Math.random() < prismProb;
-  let pool = FAMILY_KEYS.slice();
+  const unlocked = getUnlockedFamilyKeys();
+  let pool = unlocked.slice();
+  // Slightly boost newly unlocked late-game heroes so players see them right away!
+  unlocked.forEach(k => { if ((FAMILIES[k].unlockWave || 1) > 1) pool.push(k); });
   if (hasCore('warrior_bias')) pool.push('warrior','warrior','cavalry','cavalry');
   if (hasCore('mage_bias')) pool.push('mage','mage','archer','archer');
   return { sym: pick(pool), prism };
@@ -1740,7 +1788,7 @@ function startWave() {
     const gs = getUnitGearStats(u);
     const titanHpB = u.imprints.includes('titan_heart') ? 1.4 : 1;
     const maxHp = Math.round((u.maxHp + gs.hp) * hpMult * roleHpB * titanHpB);
-    let initShield = (u.role === 'back' && hasCore('back_shield')) ? Math.round(maxHp * 0.5) : (u.evolved === 'paladin' ? Math.round(maxHp * 0.4) : 0);
+    let initShield = (u.role === 'back' && hasCore('back_shield')) ? Math.round(maxHp * 0.5) : (u.evolved === 'bastion' ? Math.round(maxHp * 0.65) : (u.evolved === 'paladin' || u.evolved === 'ice_drake' ? Math.round(maxHp * 0.42) : 0));
     if (u.imprints.includes('barrier')) initShield += Math.round(maxHp * 0.45);
     initShield += gs.shield;
     allies.push({
@@ -1833,9 +1881,9 @@ function startWave() {
   battle = {
     W, H, isJudge, isBoss, biome, loopTier,
     bossName: isBoss ? (biome.boss.icon + ' ' + biome.boss.name + tierTag) : '',
-    elapsed: 0, overdriveSec: 0,
+    elapsed: 0, overdriveSec: 0, shake: 0,
     allies, castleTurrets, enemies: [], queue,
-    projs: [], floats: [], slashes: [],
+    projs: [], floats: [], slashes: [], particles: [],
     lastT: performance.now()
   };
 
@@ -1853,11 +1901,60 @@ function startWave() {
   animId = requestAnimationFrame(battleLoop);
 }
 
+function spawnParticles(x, y, color, count = 8, speed = 95, size = 3) {
+  if (!battle || !battle.particles) return;
+  if (battle.particles.length > 180) battle.particles.splice(0, 40);
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const sp = speed * (0.4 + Math.random() * 0.8);
+    battle.particles.push({
+      x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 15,
+      color, size: size * (0.6 + Math.random() * 0.7),
+      t: 0.32 + Math.random() * 0.25, maxT: 0.55
+    });
+  }
+}
+
+function addShake(amount) {
+  if (battle) battle.shake = Math.min(7, Math.max(battle.shake || 0, amount));
+}
+
+function spawnAllySummon(caster, kind) {
+  if (!battle) return;
+  const activeCount = battle.allies.filter(a => a.isSummon && a.hp > 0 && a.summonKind === kind).length;
+  if (activeCount >= 4) return;
+  const cfg = kind === 'skeleton'
+    ? { name:'해골 소환수', icon:'💀', hpM:0.65, atkM:0.62, range:42, cd:0.85, color:'#a3e635', role:'front', label:'💀 해골 소환!' }
+    : kind === 'firespirit'
+      ? { name:'불정령', icon:'🔥', hpM:0.5, atkM:0.7, range:160, cd:0.95, color:'#fb923c', role:'back', label:'🔥 불정령 소환!' }
+      : { name:'빛의 수호령', icon:'✨', hpM:0.8, atkM:0.55, range:48, cd:0.9, color:'#fde047', role:'front', label:'✨ 수호령 소환!' };
+  const sHp = Math.max(60, Math.round(caster.maxHp * cfg.hpM));
+  const sx = Math.min(battle.W * 0.62, caster.x + 28 + Math.random() * 14);
+  const sy = Math.min(battle.H - 32, Math.max(36, caster.y + (Math.random() * 44 - 22)));
+  battle.allies.push({
+    isSummon: true, summonKind: kind,
+    ref: { id: -Math.random(), famId: kind, name: cfg.name, icon: cfg.icon, role: cfg.role, level: 1, evolved: null, imprints: [], color: cfg.color },
+    x: sx, y: sy, hp: sHp, maxHp: sHp, shield: kind === 'lightwisp' ? Math.round(sHp * 0.4) : 0,
+    atk: Math.max(12, Math.round(caster.atk * cfg.atkM)),
+    range: cfg.range, cd: cfg.cd, timer: 0.25, crit: 0.12,
+    haste: 1.0, hitCount: 0, chillSec: 0, flash: 0, swing: 0, walkT: Math.random() * 6
+  });
+  battle.slashes.push({ ring:true, x:sx, y:sy, maxR:28, color:cfg.color, t:0.35, maxT:0.35 });
+  spawnParticles(sx, sy, cfg.color, 12, 80, 3.2);
+  battle.floats.push({ x:sx, y:sy-22, txt:cfg.label, color:cfg.color, t:0.85 });
+}
+
 function triggerOverdrive() {
   if (!battle) return;
   battle.overdriveSec = 6.0;
   G.overdriveUsedWave = true;
-  battle.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * 0.25)); });
+  addShake(4.5);
+  battle.allies.forEach(a => {
+    if (a.hp > 0) {
+      a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * 0.25));
+      spawnParticles(a.x, a.y, '#fde047', 10, 90, 3);
+    }
+  });
   document.getElementById('btn-overdrive').disabled = true;
   SFX.jackpot();
   showToast('⚡ 수학 각성 발동! 6초간 전군 공속 2배 & 체력 회복!');
@@ -1870,6 +1967,7 @@ function battleLoop(now) {
   battle.lastT = now;
   battle.elapsed += dt;
   if (battle.overdriveSec > 0) battle.overdriveSec = Math.max(0, battle.overdriveSec - dt);
+  if (battle.shake > 0) battle.shake = Math.max(0, battle.shake - dt * 16);
 
   const { W, H, allies, enemies, queue, projs, floats } = battle;
 
@@ -1944,16 +2042,34 @@ function battleLoop(now) {
       if (a.timer <= 0) {
         a.timer = a.cd;
         a.swing = 1.0;
+        a.attackSeq = (a.attackSeq || 0) + 1;
+        // Class Summons! (Necro Lord -> Skeleton, Pyro -> Fire Spirit, Templar -> Light Wisp)
+        if (!a.isSummon) {
+          if ((a.ref.evolved === 'necro' || a.ref.evolved === 'dark_knight') && a.attackSeq % 4 === 1) spawnAllySummon(a, 'skeleton');
+          else if ((a.ref.evolved === 'pyro' || a.ref.evolved === 'flame_lord') && a.attackSeq % 4 === 1) spawnAllySummon(a, 'firespirit');
+          else if ((a.ref.evolved === 'templar' || a.ref.evolved === 'seraphim' || a.ref.evolved === 'titan_mech' || a.ref.evolved === 'astral' || a.ref.evolved === 'phantom') && a.attackSeq % 4 === 1) spawnAllySummon(a, 'lightwisp');
+        }
         const hits = (a.ref.imprints.includes('double') && Math.random() < 0.3) ? 2 : 1;
         for (let h = 0; h < hits; h++) {
           const isCrit = battle.overdriveSec > 0 || Math.random() < a.crit;
           const critMult = a.ref.imprints.includes('crit_eye') ? 2.1 : 1.8;
           const dmg = Math.round(a.atk * berserkM * (isCrit ? critMult : 1.0));
           if (a.range > 90) {
-            const pKind = a.ref.famId === 'archer' ? 'arrow' : 'orb';
-            projs.push({ x:a.x+10, y:a.y-4, tx:target.x, ty:target.y, target, dmg, isCrit, color:a.ref.color, src:a, spd:370, kind:pKind });
+            if (a.ref.evolved === 'cyber_laser') {
+              battle.slashes.push({ beam:true, x1:a.x+12, y1:a.y-3, x2:target.x, y2:target.y, color:'#22d3ee', t:0.22, maxT:0.22 });
+              applyAllyHit(a, target, dmg, isCrit);
+            } else {
+              const pKind = (a.ref.evolved === 'pyro' || a.ref.evolved === 'valkyrie' || a.ref.evolved === 'nuke_mech') ? 'fireball' : (a.ref.famId === 'archer' ? 'arrow' : 'orb');
+              projs.push({ x:a.x+10, y:a.y-4, tx:target.x, ty:target.y, target, dmg, isCrit, color:a.ref.color, src:a, spd:a.ref.evolved==='sniper'?520:390, kind:pKind });
+            }
+            // Storm Archer fires extra spread arrows!
+            if (a.ref.evolved === 'storm') {
+              const extras = aliveEnemies.filter(o => o !== target).slice(0, 2);
+              extras.forEach(ex => projs.push({ x:a.x+10, y:a.y-4, tx:ex.x, ty:ex.y, target:ex, dmg:Math.round(dmg*0.65), isCrit, color:'#34d399', src:a, spd:410, kind:'arrow' }));
+            }
           } else {
-            battle.slashes.push({ x: target.x - 6, y: target.y, color: isCrit ? '#fde047' : a.ref.color, t: 0.22, maxT: 0.22 });
+            const isStar = a.ref.evolved === 'sword';
+            battle.slashes.push({ x: target.x - 6, y: target.y, xSlash: isStar || isCrit, color: isCrit ? '#fde047' : a.ref.color, t: 0.24, maxT: 0.24 });
             applyAllyHit(a, target, dmg, isCrit);
           }
         }
@@ -2084,6 +2200,12 @@ function battleLoop(now) {
     battle.slashes[i].t -= dt;
     if (battle.slashes[i].t <= 0) battle.slashes.splice(i, 1);
   }
+  for (let i = battle.particles.length - 1; i >= 0; i--) {
+    const pt = battle.particles[i];
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 140 * dt;
+    pt.t -= dt;
+    if (pt.t <= 0) battle.particles.splice(i, 1);
+  }
 
   drawBattle();
 
@@ -2140,19 +2262,41 @@ function applyAllyHit(ally, target, dmg, isCrit) {
   target.hp -= finalDmg;
   target.flash = 0.14;
   SFX.hit();
+  spawnParticles(target.x, target.y, isCrit ? '#fde047' : (ally.ref.color || '#fff'), isCrit ? 11 : 5, isCrit ? 125 : 75, isCrit ? 3.5 : 2.4);
+  if (isCrit) addShake(2.2);
   battle.floats.push({ x: target.x, y: target.y - 14, txt: isCrit ? `💥${finalDmg}` : `${finalDmg}`, color: isCrit ? '#fde047' : '#fff', t: 0.55 });
 
   // Imprints & Evolution passives
-  if (imps.includes('frost') || ally.ref.evolved === 'glacial') target.slowSec = 2.0;
-  if (imps.includes('poison')) { target.poisonSec = 3.0; target.poisonDps = Math.max(target.poisonDps || 0, ally.atk * 0.28); }
-  if (imps.includes('vamp') || ally.ref.evolved === 'veil' || ally.ref.evolved === 'assassin') {
+  if (imps.includes('frost') || ['glacial','chronos','frost_archmage','ice_drake'].includes(ally.ref.evolved)) target.slowSec = 2.6;
+  if (ally.ref.evolved === 'seraphim' || ally.ref.evolved === 'archangel') {
+    battle.allies.forEach(al => { if (al.hp > 0) al.hp = Math.min(al.maxHp, al.hp + Math.round(al.maxHp * 0.05)); });
+  }
+  if (ally.ref.evolved === 'storm_drake' || ally.ref.evolved === 'archangel') {
+    battle.enemies.filter(o => o !== target && o.hp > 0 && Math.hypot(o.x - target.x, o.y - target.y) < 130).slice(0, 3).forEach(o => {
+      o.hp -= Math.round(finalDmg * 0.55); o.flash = 0.12;
+      battle.slashes.push({ bolt:true, x1:target.x, y1:target.y, x2:o.x, y2:o.y, color:'#facc15', t:0.22, maxT:0.22 });
+    });
+  }
+  if (imps.includes('poison') || ally.ref.evolved === 'venom_archer') {
+    target.poisonSec = 3.5; target.poisonDps = Math.max(target.poisonDps || 0, ally.atk * 0.34);
+  }
+  if (imps.includes('vamp') || ['veil','assassin','dark_knight','blackhole'].includes(ally.ref.evolved)) {
     const healPct = imps.includes('vamp') ? 0.25 : 0.3;
     ally.hp = Math.min(ally.maxHp, ally.hp + Math.round(finalDmg * healPct));
   }
-  if (imps.includes('blast') || ally.ref.evolved === 'pyro' || ally.ref.evolved === 'thunder') {
+  if (imps.includes('blast') || ['pyro','thunder','flame_spear','frost_archmage','nuke_mech','blackhole','venom_archer'].includes(ally.ref.evolved)) {
+    const isTh = ally.ref.evolved === 'thunder';
+    const isNuke = ally.ref.evolved === 'nuke_mech' || ally.ref.evolved === 'blackhole';
+    const rad = isNuke ? 96 : 72;
+    const ringCol = ally.ref.evolved==='frost_archmage'?'#38bdf8':(ally.ref.evolved==='venom_archer'?'#a3e635':(ally.ref.evolved==='blackhole'?'#a855f7':'#fb923c'));
+    if (!isTh) battle.slashes.push({ ring:true, x:target.x, y:target.y, maxR:rad, color:ringCol, t:0.28, maxT:0.28 });
+    if (isNuke) addShake(3.2);
     battle.enemies.forEach(o => {
-      if (o !== target && o.hp > 0 && Math.hypot(o.x - target.x, o.y - target.y) < 68) {
-        o.hp -= Math.round(finalDmg * 0.45); o.flash = 0.12;
+      if (o !== target && o.hp > 0 && Math.hypot(o.x - target.x, o.y - target.y) < rad) {
+        o.hp -= Math.round(finalDmg * (isNuke ? 0.65 : 0.48)); o.flash = 0.12;
+        if (ally.ref.evolved === 'frost_archmage') o.slowSec = 2.4;
+        if (ally.ref.evolved === 'venom_archer') { o.poisonSec = 3.0; o.poisonDps = Math.max(o.poisonDps || 0, ally.atk * 0.25); }
+        if (isTh) battle.slashes.push({ bolt:true, x1:target.x, y1:target.y, x2:o.x, y2:o.y, color:'#38bdf8', t:0.22, maxT:0.22 });
       }
     });
   }
@@ -2184,6 +2328,8 @@ function applyAllyHit(ally, target, dmg, isCrit) {
     }
   }
   if (target.hp <= 0) {
+    spawnParticles(target.x, target.y, target.type === 'boss' ? '#fde047' : '#fb7185', target.type === 'boss' ? 28 : 12, 130, 3.6);
+    if (target.type === 'boss') addShake(6);
     if (target.type === 'treasure' && !target.looted) {
       target.looted = true;
       const bonusG = target.goldDrop || 65;
@@ -2231,6 +2377,11 @@ function finishBattle(won) {
   G.wave++;
   if (G.wave > G.bestWave) { G.bestWave = G.wave; saveBestWave(G.bestWave); }
   const { biome: nextBiome, loopTier: nextTier } = getBiomeInfo(G.wave);
+  const newlyUnlocked = FAMILY_KEYS.filter(k => FAMILIES[k].unlockWave === G.wave);
+  if (newlyUnlocked.length) {
+    const nf = FAMILIES[newlyUnlocked[0]];
+    setTimeout(() => { SFX.jackpot(); showToast(`🎉 신규 캐릭터 [${nf.icon} ${nf.name}] 슬롯머신 해금! 레버로 뽑아보세요!`); }, 650);
+  }
 
   if (wasBoss && !G.endless) {
     document.getElementById('end-ico').textContent = '🏆';
@@ -2614,6 +2765,46 @@ function draw2DAlly(ctx, u, x, y, opts = {}) {
       ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(dLen - 1, 3); ctx.lineTo(dLen - 4, 7); ctx.closePath(); ctx.fill();
     }
     ctx.restore();
+  } else if (fam === 'dragonknight') {
+    // Dragon wings + horns + blazing dragon lance
+    ctx.restore();
+    ctx.fillStyle = evo === 'storm_drake' ? '#38bdf8' : '#b91c1c';
+    ctx.beginPath(); ctx.moveTo(-6, -2); ctx.lineTo(-20, -14); ctx.lineTo(-15, 4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.moveTo(-5, -17); ctx.lineTo(-10, -25); ctx.lineTo(-1, -18); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(5, -17); ctx.lineTo(10, -25); ctx.lineTo(1, -18); ctx.fill();
+    ctx.save(); ctx.translate(8 + swing * 7, 1);
+    ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-4, 2); ctx.lineTo(19, -3); ctx.stroke();
+    ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.moveTo(16, -7); ctx.lineTo(25, -3); ctx.lineTo(16, 1); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  } else if (fam === 'mecha') {
+    // Cyber visor + twin laser cannons
+    ctx.restore();
+    ctx.fillStyle = '#22d3ee'; ctx.fillRect(-5, -13, 12, 3.5);
+    ctx.save(); ctx.translate(7, 1);
+    ctx.fillStyle = '#475569'; ctx.fillRect(-2, -6, 14, 5); ctx.fillRect(-2, 2, 14, 5);
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(11, -5, 4, 3); ctx.fillRect(11, 3, 4, 3);
+    ctx.restore();
+  } else if (fam === 'angel') {
+    // Golden Halo + White Wings + Holy Star Staff
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.beginPath(); ctx.moveTo(-6, -2); ctx.lineTo(-21, -12); ctx.lineTo(-17, 5); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, -22, 7.5, 2.5, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.save(); ctx.translate(7, 2); ctx.rotate(-0.15 + swing * 0.5);
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(1, 9); ctx.lineTo(3, -15); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(3, -17, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  } else if (fam === 'cosmic') {
+    // Orbiting Saturn Ring + Galaxy Orb
+    ctx.restore();
+    ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, -8, 17, 5, -0.3 + Math.sin(t * 3) * 0.15, 0, Math.PI * 2); ctx.stroke();
+    ctx.save(); ctx.translate(9, -4);
+    ctx.fillStyle = '#a855f7'; ctx.beginPath(); ctx.arc(4, -2, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(4, -2, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   } else {
     ctx.restore();
   }
@@ -2976,9 +3167,20 @@ function initArenaDragDrop() {
   };
 
   cv.addEventListener('pointerdown', (ev) => {
-    if (battle || !G || !G.units.length) return;
+    if (!G || !G.units.length) return;
     const pt = getLocalPt(ev);
     const W = cv.width || 640, H = cv.height || 290;
+    if (battle) {
+      // Allow clicking any ally on the battlefield during combat to inspect their skill & stats!
+      let pickedB = null, bestB = 34;
+      battle.allies.forEach(a => {
+        if (a.isSummon || a.hp <= 0) return;
+        const d = Math.hypot(a.x - pt.x, a.y - pt.y);
+        if (d < bestB) { bestB = d; pickedB = a.ref; }
+      });
+      if (pickedB) { G.selectedUnitId = pickedB.id; SFX.tap(); renderRosterAndInspector(); }
+      return;
+    }
     if (pt.x <= 40) { openCastleModal(); return; }
     let picked = null, bestD = 34;
     G.units.forEach(u => {
@@ -3033,15 +3235,52 @@ function initArenaDragDrop() {
   cv.addEventListener('pointercancel', endDrag);
 }
 
+function draw2DSummon(ctx, a, t) {
+  const bob = Math.sin(t * 7 + a.x * 0.08) * 2;
+  ctx.save();
+  ctx.translate(a.x, a.y + bob);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(0, 12 - bob, 9, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+  if (a.summonKind === 'skeleton') {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(-4, -2, 8, 9);
+    ctx.beginPath(); ctx.arc(0, -8, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#a3e635'; ctx.fillRect(1, -9.5, 2, 2); ctx.fillRect(4, -9.5, 2, 2);
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(6, 2); ctx.lineTo(13, -7); ctx.stroke();
+  } else if (a.summonKind === 'firespirit') {
+    ctx.fillStyle = '#fb923c';
+    ctx.beginPath(); ctx.arc(0, -2, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(0, -15 - Math.sin(t*12)*2); ctx.lineTo(6, -4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#7c2d12'; ctx.fillRect(1, -4, 2, 2); ctx.fillRect(4, -4, 2, 2);
+  } else {
+    ctx.fillStyle = 'rgba(253,224,71,0.9)';
+    ctx.beginPath(); ctx.arc(0, -3, 7.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(0, -13, 6, 2.2, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawBattle() {
   const cv = document.getElementById('battle-canvas');
   const ctx = cv.getContext('2d');
-  const { W, H, allies, enemies, projs, floats, slashes, overdriveSec, elapsed } = battle;
+  const { W, H, allies, enemies, projs, floats, slashes, particles, overdriveSec, elapsed, shake } = battle;
+  ctx.save();
+  if (shake > 0.2) {
+    ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2);
+  }
   drawArenaBg(ctx, W, H);
 
   if (overdriveSec > 0) {
-    ctx.fillStyle = 'rgba(168,85,247,0.14)';
+    ctx.fillStyle = 'rgba(168,85,247,0.16)';
     ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(253,224,71,0.32)'; ctx.lineWidth = 1.5;
+    for (let i = 0; i < 6; i++) {
+      const ly = ((elapsed * 180 + i * 48) % H);
+      ctx.beginPath(); ctx.moveTo(40, ly); ctx.lineTo(W, ly); ctx.stroke();
+    }
   }
 
   // Sort by Y for natural 2.5D depth layering
@@ -3053,8 +3292,9 @@ function drawBattle() {
   drawables.forEach(d => {
     if (d.kind === 'ally') {
       const a = d.obj;
-      draw2DAlly(ctx, a.ref, a.x, a.y, { time: elapsed, swing: a.swing, walkT: a.walkT, flash: a.flash, overdrive: overdriveSec > 0 });
-      const bw = 34, bx = a.x - bw / 2, by = a.y - 29;
+      if (a.isSummon) { draw2DSummon(ctx, a, elapsed); }
+      else { draw2DAlly(ctx, a.ref, a.x, a.y, { time: elapsed, swing: a.swing, walkT: a.walkT, flash: a.flash, overdrive: overdriveSec > 0 }); }
+      const bw = a.isSummon ? 22 : 34, bx = a.x - bw / 2, by = a.y - (a.isSummon ? 20 : 29);
       ctx.fillStyle = '#1e293b'; ctx.fillRect(bx, by, bw, 4.5);
       ctx.fillStyle = '#34d399'; ctx.fillRect(bx, by, bw * Math.max(0, a.hp / a.maxHp), 4.5);
       if (a.shield > 0) {
@@ -3104,6 +3344,19 @@ function drawBattle() {
       const rad = (1 - alpha) * s.maxR + 14;
       ctx.strokeStyle = s.color; ctx.lineWidth = 4 * alpha + 1;
       ctx.beginPath(); ctx.arc(s.x, s.y, rad, 0, Math.PI * 2); ctx.stroke();
+    } else if (s.bolt) {
+      const mx = (s.x1 + s.x2) / 2 + (Math.random() - 0.5) * 18;
+      const my = (s.y1 + s.y2) / 2 + (Math.random() - 0.5) * 18;
+      ctx.strokeStyle = s.color; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(mx, my); ctx.lineTo(s.x2, s.y2); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(mx, my); ctx.lineTo(s.x2, s.y2); ctx.stroke();
+    } else if (s.xSlash) {
+      ctx.strokeStyle = s.color; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(s.x - 14, s.y - 14); ctx.lineTo(s.x + 14, s.y + 14); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s.x + 14, s.y - 14); ctx.lineTo(s.x - 14, s.y + 14); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(s.x - 10, s.y - 10); ctx.lineTo(s.x + 10, s.y + 10); ctx.stroke();
     } else {
       ctx.strokeStyle = s.color; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(s.x, s.y, 16, -0.9, 0.9); ctx.stroke();
@@ -3121,6 +3374,10 @@ function drawBattle() {
       ctx.strokeStyle = p.isCrit ? '#fde047' : '#6ee7b7'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(7, 0); ctx.stroke();
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(4, -3); ctx.lineTo(4, 3); ctx.closePath(); ctx.fill();
+    } else if (p.kind === 'fireball') {
+      ctx.fillStyle = 'rgba(251,146,60,0.45)'; ctx.beginPath(); ctx.arc(-4, 0, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(1, 0, 3.5, 0, Math.PI * 2); ctx.fill();
     } else if (p.kind === 'cannon') {
       ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2; ctx.stroke();
@@ -3132,12 +3389,22 @@ function drawBattle() {
     ctx.restore();
   });
 
+  // Glowing Combat Particles
+  (particles || []).forEach(pt => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, pt.t / pt.maxT);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
+
   // Floating Damage
   floats.forEach(f => {
     ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = f.color;
     ctx.textAlign = 'center';
     ctx.fillText(f.txt, f.x, f.y);
   });
+  ctx.restore();
 }
 
 /* =========================================================================
@@ -3330,6 +3597,14 @@ function updateHUD() {
   document.getElementById('ui-gold').textContent = `${G.gold}G`;
   document.getElementById('ui-combo').textContent = `${G.combo}콤보`;
   document.getElementById('ui-core-meter').textContent = `코어 선택까지 ${G.spinsUntilCore}스핀`;
+  const uBar = document.getElementById('slot-unlock-bar');
+  if (uBar) {
+    const unl = getUnlockedFamilyKeys();
+    const nextLocked = FAMILY_KEYS.map(k => FAMILIES[k]).filter(f => (f.unlockWave || 1) > G.wave).sort((a,b) => a.unlockWave - b.unlockWave)[0];
+    uBar.textContent = nextLocked
+      ? `🔓 슬롯 캐릭터 ${unl.length}/${FAMILY_KEYS.length}종 해금 · 다음 해금: Wave ${nextLocked.unlockWave} ${nextLocked.icon} ${nextLocked.name}`
+      : `🌟 모든 슬롯 캐릭터 ${FAMILY_KEYS.length}/${FAMILY_KEYS.length}종 완전 해금! (용기사·메카·천사·성좌마신)`;
+  }
   document.getElementById('btn-spin').disabled = G.spinning || Boolean(battle);
   document.getElementById('btn-mine').disabled = G.spinning || Boolean(battle);
   const wb = document.getElementById('btn-wave');
@@ -3465,13 +3740,19 @@ function renderRosterAndInspector() {
     const canEvo = sel.level >= 3 && !sel.evolved;
     const trainCost = getTrainCost(sel);
     const gs = getUnitGearStats(sel);
+    const fam = FAMILIES[sel.famId];
+    const evoObj = sel.evolved && fam ? fam.evos.find(e => e.id === sel.evolved) : null;
+    const skillText = evoObj
+      ? `<b style="color:#fde047;">✨ 고유 기능 [${evoObj.faction} 진영]:</b> ${evoObj.skill}`
+      : `<b style="color:#7dd3fc;">📘 기본 특성:</b> ${sel.role === 'front' ? '전열 근접 방어형' : '후열 원거리 공격형'} · 기본 각인 [${fam.imprint.name}] · <b>Lv.3 도달 시 분기 전직 가능!</b>`;
     ins.innerHTML = `
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
         <b style="color:#fde047;">${sel.prism ? '🌈 ' : ''}${sel.icon} ${sel.name}${sel.trainCnt ? '+' + sel.trainCnt : ''} Lv.${sel.level}</b>
-        <span style="color:#94a3b8;font-size:11px;">⚔️${sel.atk + gs.atk} · ❤️${sel.maxHp + gs.hp}</span>
+        <span style="color:#94a3b8;font-size:11px;">⚔️${sel.atk + gs.atk} · ❤️${sel.maxHp + gs.hp} · ⏱️${sel.cd}초</span>
         ${gs.w || gs.a ? `<span style="font-size:10px;color:#7dd3fc;font-weight:800;">[${gs.w ? gs.w.icon + gs.w.name : '무기없음'} / ${gs.a ? gs.a.icon + gs.a.name : '방어구없음'}]</span>` : ''}
         <span class="u-imp-wrap">${renderImprintBadgesHtml(sel.imprints)}</span>
       </div>
+      <div class="unit-skill-box">${skillText}</div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;">
         <button class="btn btn-soft" onclick="toggleUnitRole(${sel.id})">🔄 ${sel.role === 'front' ? '후열' : '전열'}</button>
         <button class="btn btn-overdrive" onclick="openGearShopModal(${sel.id})">🛒 장비장착</button>
