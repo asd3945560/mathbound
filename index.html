@@ -2812,22 +2812,27 @@ function draw2DAlly(ctx, u, x, y, opts = {}) {
   }
 
   // Absorption-Growth (흡수성장) burst pillar & shockwave!
-  if (u.absorbFlashUntil && performance.now() < u.absorbFlashUntil) {
-    const rem = (u.absorbFlashUntil - performance.now()) / 1800; // 1 -> 0
-    const prog = 1 - rem;
-    // Vertical golden aura light pillar
-    const pil = ctx.createLinearGradient(0, 18, 0, -48);
-    pil.addColorStop(0, auraCol);
-    pil.addColorStop(0.5, '#fde047');
-    pil.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.globalAlpha = rem * 0.65;
-    ctx.fillStyle = pil;
-    ctx.fillRect(-14 * (0.6 + rem * 0.5), -48, 28 * (0.6 + rem * 0.5), 66);
-    // Expanding shockwave ring
-    ctx.globalAlpha = rem * 0.95;
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 3 * rem + 1;
-    ctx.beginPath(); ctx.arc(0, 0, 12 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+  if (u.absorbFlashUntil) {
+    const diff = u.absorbFlashUntil - performance.now();
+    if (diff <= 0 || diff > 3000) {
+      delete u.absorbFlashUntil;
+    } else {
+      const rem = Math.max(0, Math.min(1, diff / 1800)); // 1 -> 0
+      const prog = 1 - rem;
+      // Vertical golden aura light pillar
+      const pil = ctx.createLinearGradient(0, 18, 0, -48);
+      pil.addColorStop(0, auraCol);
+      pil.addColorStop(0.5, '#fde047');
+      pil.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.globalAlpha = rem * 0.65;
+      ctx.fillStyle = pil;
+      ctx.fillRect(-14 * (0.6 + rem * 0.5), -48, 28 * (0.6 + rem * 0.5), 66);
+      // Expanding shockwave ring
+      ctx.globalAlpha = rem * 0.95;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3 * rem + 1;
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(1, 12 + prog * 34), 0, Math.PI * 2); ctx.stroke();
+    }
   }
   ctx.restore();
 
@@ -4147,7 +4152,9 @@ function serializeGameState() {
     grade: G.grade, wave: G.wave, bestWave: G.bestWave, endless: G.endless,
     endlessAtkMult: G.endlessAtkMult, endlessHpMult: G.endlessHpMult,
     hp: G.hp, maxHp: G.maxHp, gold: G.gold, combo: G.combo, totalSolved: G.totalSolved,
-    spinsUntilCore: G.spinsUntilCore, cores: G.cores, units: G.units, uidSeq: G.uidSeq,
+    spinsUntilCore: G.spinsUntilCore, cores: G.cores,
+    units: G.units.map(u => { const c = { ...u }; delete c.absorbFlashUntil; return c; }),
+    uidSeq: G.uidSeq,
     castleLv: G.castleLv || 1, castleWeapons: G.castleWeapons || []
   };
 }
@@ -4169,7 +4176,18 @@ function restoreGameState(raw) {
   G.totalSolved = Number(s.totalSolved ?? 0);
   G.spinsUntilCore = Number(s.spinsUntilCore ?? 4);
   G.cores = Array.isArray(s.cores) ? s.cores : [];
-  G.units = Array.isArray(s.units) && s.units.length ? s.units : G.units;
+  G.units = Array.isArray(s.units) && s.units.length
+    ? s.units.map((u, idx) => {
+        const clean = { ...u };
+        delete clean.absorbFlashUntil;
+        clean.id = Number(clean.id || (idx + 1));
+        clean.level = Math.max(1, Number(clean.level || 1));
+        clean.imprints = Array.isArray(clean.imprints) ? clean.imprints : [];
+        clean.evolved2 = clean.evolved2 || null;
+        if (!clean.color && FAMILIES[clean.famId]) clean.color = FAMILIES[clean.famId].color;
+        return clean;
+      })
+    : G.units;
   G.uidSeq = Number(s.uidSeq || (G.units.length + 1));
   G.castleLv = Number(s.castleLv || 1);
   G.castleWeapons = Array.isArray(s.castleWeapons) ? s.castleWeapons : [];
